@@ -2,8 +2,8 @@ import { relations } from "drizzle-orm";
 import { organisations, users, memberships } from "./identity.js";
 import { campaigns, researchTasks } from "./research.js";
 import { strategies, strategyVersions, strategyLineage, strategyDefinitions, pineRevisions } from "./strategy.js";
-import { backtestRuns, trades, equityPoints, drawdownPoints, parityReports } from "./testing.js";
-import { artefacts, tradingviewVerifications, reportUploads } from "./verification.js";
+import { backtestRuns, trades, equityPoints, drawdownPoints } from "./testing.js";
+import { artefacts, tradingviewVerifications, reportUploads, parityReports } from "./verification.js";
 import { committeeDecisions } from "./governance.js";
 
 export const organisationsRelations = relations(organisations, ({ many }) => ({
@@ -134,6 +134,10 @@ export const parityReportsRelations = relations(parityReports, ({ one }) => ({
     fields: [parityReports.backtestRunId],
     references: [backtestRuns.id],
   }),
+  tradingviewVerification: one(tradingviewVerifications, {
+    fields: [parityReports.tradingviewVerificationId],
+    references: [tradingviewVerifications.id],
+  }),
 }));
 
 export const artefactsRelations = relations(artefacts, ({ one }) => ({
@@ -152,6 +156,7 @@ export const tradingviewVerificationsRelations = relations(
       references: [strategyVersions.id],
     }),
     reportUploads: many(reportUploads),
+    parityReports: many(parityReports),
   }),
 );
 

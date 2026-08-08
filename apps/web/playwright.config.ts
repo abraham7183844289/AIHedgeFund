@@ -12,6 +12,13 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
+  // All specs share one already-running `next dev` process (see above) --
+  // parallel workers race each other for that single Node process's CPU,
+  // which under load manifests as spurious hydration-timing failures
+  // (a client component's event handlers not yet attached when a test's
+  // .fill()/.click() runs), not a real defect. Serial execution trades
+  // suite wall-clock time for determinism, which matters more here.
+  workers: 1,
   use: {
     baseURL: "http://localhost:3000",
   },

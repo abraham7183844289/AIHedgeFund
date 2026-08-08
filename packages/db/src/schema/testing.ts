@@ -117,37 +117,6 @@ export const metricSnapshots = pgTable("metric_snapshots", {
 });
 
 /**
- * Columns from the parity-check field set (spec section 13.4): closed-trade
- * count, entry/exit timestamps, direction, entry/exit price, quantity, net
- * P&L, commission, max drawdown, total return — paired local vs.
- * TradingView-reported values, plus the first-divergence rule from section
- * 15 ("report the first divergence, not only aggregate metric
- * differences").
- */
-export const parityReports = pgTable("parity_reports", {
-  id: uuid("id").primaryKey(),
-  strategyVersionId: uuid("strategy_version_id")
-    .notNull()
-    .references(() => strategyVersions.id, { onDelete: "cascade" }),
-  backtestRunId: uuid("backtest_run_id").references(() => backtestRuns.id),
-  status: parityStatusEnum("status").notNull(),
-  closedTradeCountLocal: integer("closed_trade_count_local").notNull(),
-  closedTradeCountReported: integer("closed_trade_count_reported"),
-  netProfitLocal: numeric("net_profit_local", { precision: 20, scale: 8 }).notNull(),
-  netProfitReported: numeric("net_profit_reported", { precision: 20, scale: 8 }),
-  commissionLocal: numeric("commission_local", { precision: 20, scale: 8 }),
-  commissionReported: numeric("commission_reported", { precision: 20, scale: 8 }),
-  maxDrawdownLocal: numeric("max_drawdown_local", { precision: 20, scale: 8 }),
-  maxDrawdownReported: numeric("max_drawdown_reported", { precision: 20, scale: 8 }),
-  totalReturnPctLocal: numeric("total_return_pct_local", { precision: 9, scale: 4 }),
-  totalReturnPctReported: numeric("total_return_pct_reported", { precision: 9, scale: 4 }),
-  firstTradeMatches: boolean("first_trade_matches"),
-  lastTradeMatches: boolean("last_trade_matches"),
-  firstDivergence: text("first_divergence"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-/**
  * Mirrors @arf-os/contracts' ValidationReportSchema (Phase 1) field-for-
  * field. `robustnessTestIds` stays an empty-array-capable column with no
  * backing `robustness_tests` table yet -- the spec's robustness test

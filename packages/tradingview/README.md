@@ -1,6 +1,6 @@
 # @arf-os/tradingview
 
-TradingView Performance Summary and List of Trades CSV parsing, per `CLAUDE.md` §27 item 9 and §15 ("TradingView report ingestion").
+TradingView Performance Summary and List of Trades CSV parsing (`CLAUDE.md` §27 item 9, §15) and parity computation against a local backtest run (`CLAUDE.md` §27 item 14, spec §13.4), all in one package — see "Phase 14: parity" below for why parity computation lives here rather than in a new package.
 
 ## Package placement
 
@@ -12,6 +12,25 @@ TradingView Performance Summary and List of Trades CSV parsing, per `CLAUDE.md` 
 - `report-type.ts` + `adapters/*-v1.ts` — versioned column adapters (§15.2: "map columns through versioned adapters"). `list-of-trades-v1.ts` pairs each trade's Entry/Exit row (same `Trade #`) into one `ParsedTrade`; `performance-summary-v1.ts` reads a two-column (`Metric`, `Value`) shape. A header set matching neither adapter's signature is `UNKNOWN`, not guessed. A future TradingView export change gets a `v2` adapter alongside `v1`, not a mutation of it.
 - `parse.ts` — `parseTradingViewCsv`, the orchestrator: detect delimiter → identify report type → verify required columns are present (reject listing exactly what's missing if not) → parse rows → return a typed `PARSED`/`REJECTED` result with warnings.
 - `store.ts` — `recordParseResult` updates the existing `report_uploads` row's `parseStatus`/`parseWarnings` (table already exists from Phase 2, `packages/db/src/schema/verification.ts`). It does **not** persist the parsed trades/metrics themselves — see "Known limitations."
+
+## Phase 14: parity
+
+`CLAUDE.md` §27 item 14 ("TradingView parity") is its own build phase, but the actual computation — comparing a local backtest run's trades/metrics against a parsed TradingView export — operates on this package's own `ParsedTrade[]` output, so it lives here rather than forcing a fourth package to depend back on this one for its central data shape. Same package-placement judgment call as `packages/tradingview` itself getting created in Phase 9.
+
+- `parity.ts` — `computeParity`, a pure function implementing spec §13.4's comparison list via `CLAUDE.md` §15.3's "report the first divergence, not only aggregate metric differences" rule: walks closed-trade count, then trade-by-trade direction/entry price/exit price/quantity/net P&L, in that order, and stops at the first mismatch. `DEFAULT_PARITY_TOLERANCES` is a versioned, plain data structure (`toleranceVersion`), mirroring `@arf-os/validation`'s `policyVersion` pattern — never inferred by a model.
+- `store.ts` additions — `createTradingViewVerification` (spec §13.2 step 1), `uploadAndParseReport` (accepts a CSV's raw text directly, since no presigned-upload flow exists yet — see "Known limitations"), and `runTradingViewParityCheck`, the orchestrating function apps/api's route calls: uploads + parses both exports, loads the strategy version's latest `SUCCEEDED` local backtest run as the comparison baseline, calls `computeParity`, persists a `parity_reports` row, and reflects the outcome on the verification's `status` (`VERIFIED` / `PARITY_FAILED` / `INSUFFICIENT_DATA` / `FAILED`).
+- `parity_reports` (`packages/db/src/schema/verification.ts`) is append-only at the database level via a Postgres `RULE` (migration `0013_parity_reports_append_only.sql`), the same pattern already proven for `audit_events`, `strategy_versions`, and `validation_reports`.
+
+### Parity scope: honest, not the full spec §13.4 list
+
+Only what's reliably derivable from real, structured data is compared:
+
+- **Compared**: closed-trade count, per-trade direction, entry price, exit price, quantity, net P&L (per trade and aggregate).
+- **Not compared this phase**: entry/exit **timestamps** (`ParsedTrade`'s `entryTime`/`exitTime` are raw, un-normalised export strings — see "Known limitations" above; comparing them against real `Date`s without a verified locale/timezone parser would be a guess, not a check), and **commission/max drawdown/total return** on the reported side (TradingView's Performance Summary parses into an unverified `Record<string, unknown>` with no confident label-to-field mapping — reading a specific row by guessed label text would violate this package's own "never guess an unknown column's meaning" rule). Local values for all three are still recorded on the `parity_reports` row (commission = summed local trade fees, total return = computed from local equity points) so the comparison can be completed once a verified Performance Summary adapter exists — the reported-side columns simply stay `null` until then.
+
+### Upload flow: simplified from the spec's two-step wizard
+
+Spec §13.2 describes uploading the Performance Summary and List of Trades as two separate steps against an existing verification task. `runTradingViewParityCheck` accepts both CSV texts in one call instead — still two real `report_uploads` rows, still parsed independently, just triggered together rather than via a multi-step upload UI. No presigned object-store upload exists yet either (same deferral already documented for Phase 9's `recordParseResult`): the CSV's raw text is accepted directly in the API request body, appropriate for this MVP's human-assisted, one-file-at-a-time workflow (`CLAUDE.md` §3.8), not a bulk pipeline.
 
 ## Known limitations (deliberate, documented deferrals)
 

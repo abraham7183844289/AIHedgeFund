@@ -60,6 +60,9 @@ importers:
       '@arf-os/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@arf-os/tradingview':
+        specifier: workspace:*
+        version: link:../../packages/tradingview
       '@arf-os/validation':
         specifier: workspace:*
         version: link:../../packages/validation

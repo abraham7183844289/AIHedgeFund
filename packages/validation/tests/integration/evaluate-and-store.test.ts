@@ -231,6 +231,7 @@ describe.skipIf(!DATABASE_URL)("packages/validation (requires a live DATABASE_UR
         id: createId<"ParityReportId">(),
         strategyVersionId,
         status: "FAIL",
+        toleranceVersion: "default-parity-v1",
         closedTradeCountLocal: 120,
         netProfitLocal: "10000.00000000",
       });
@@ -256,6 +257,7 @@ describe.skipIf(!DATABASE_URL)("packages/validation (requires a live DATABASE_UR
         id: createId<"ParityReportId">(),
         strategyVersionId,
         status: "PASS",
+        toleranceVersion: "default-parity-v1",
         closedTradeCountLocal: 120,
         netProfitLocal: "10000.00000000",
       });

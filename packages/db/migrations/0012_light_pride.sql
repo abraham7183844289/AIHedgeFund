@@ -1,0 +1,3 @@
+ALTER TABLE "parity_reports" ADD COLUMN "tradingview_verification_id" uuid;--> statement-breakpoint
+ALTER TABLE "parity_reports" ADD COLUMN "tolerance_version" text NOT NULL;--> statement-breakpoint
+ALTER TABLE "parity_reports" ADD CONSTRAINT "parity_reports_tradingview_verification_id_tradingview_verifications_id_fk" FOREIGN KEY ("tradingview_verification_id") REFERENCES "public"."tradingview_verifications"("id") ON DELETE no action ON UPDATE no action;

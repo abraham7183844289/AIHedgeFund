@@ -138,6 +138,7 @@ describe.skipIf(!DATABASE_URL)("workflow.transition (requires a live DATABASE_UR
       id: createId<"ParityReportId">(),
       strategyVersionId,
       status: "FAIL",
+      toleranceVersion: "default-parity-v1",
       closedTradeCountLocal: 10,
       netProfitLocal: "-500.00",
     });
@@ -157,6 +158,7 @@ describe.skipIf(!DATABASE_URL)("workflow.transition (requires a live DATABASE_UR
       id: createId<"ParityReportId">(),
       strategyVersionId,
       status: "PASS",
+      toleranceVersion: "default-parity-v1",
       closedTradeCountLocal: 12,
       netProfitLocal: "300.00",
     });

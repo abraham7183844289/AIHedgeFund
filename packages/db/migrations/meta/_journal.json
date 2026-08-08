@@ -85,6 +85,20 @@
       "when": 1786198760853,
       "tag": "0011_validation_reports_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1786212370496,
+      "tag": "0012_light_pride",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1786212410892,
+      "tag": "0013_parity_reports_append_only",
+      "breakpoints": true
     }
   ]
 }

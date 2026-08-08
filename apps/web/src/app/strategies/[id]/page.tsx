@@ -94,7 +94,12 @@ export default async function StrategyDetailPage({ params }: { params: Promise<{
     {
       id: "tradingview",
       label: "TradingView verification",
-      content: notYetAvailable("TradingView verification"),
+      content: (
+        <div className="empty-state">
+          TradingView verification tasks live on their own screen, not on the strategy directly.{" "}
+          <a href={`/strategies/${strategy.id}/verification`}>Open TradingView Verification</a>.
+        </div>
+      ),
     },
     {
       id: "trades",
@@ -170,6 +175,9 @@ export default async function StrategyDetailPage({ params }: { params: Promise<{
         </a>
         <a href={`/strategies/${strategy.id}/validation`} className="badge">
           Validation Lab
+        </a>
+        <a href={`/strategies/${strategy.id}/verification`} className="badge">
+          TradingView Verification
         </a>
       </div>
       <Tabs tabs={tabs} />

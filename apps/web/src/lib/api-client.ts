@@ -244,3 +244,68 @@ export function requestValidationReport(strategyId: string, idempotencyKey: stri
     headers: { "idempotency-key": idempotencyKey },
   });
 }
+
+export interface TradingViewVerification {
+  id: string;
+  strategyVersionId: string;
+  pineHash: string;
+  symbol: string;
+  timeframe: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface ReportUploadRow {
+  id: string;
+  fileType: string;
+  checksum: string;
+  parseStatus: string;
+  parseWarnings: string[];
+  createdAt: string;
+}
+
+export interface ParityReportRow {
+  id: string;
+  status: string;
+  toleranceVersion: string;
+  closedTradeCountLocal: number;
+  closedTradeCountReported: number | null;
+  netProfitLocal: string;
+  netProfitReported: string | null;
+  commissionLocal: string | null;
+  commissionReported: string | null;
+  maxDrawdownLocal: string | null;
+  maxDrawdownReported: string | null;
+  totalReturnPctLocal: string | null;
+  totalReturnPctReported: string | null;
+  firstTradeMatches: boolean | null;
+  lastTradeMatches: boolean | null;
+  firstDivergence: string | null;
+  createdAt: string;
+}
+
+export interface TradingViewVerificationDetail {
+  verification: TradingViewVerification;
+  reportUploads: ReportUploadRow[];
+  parityReports: ParityReportRow[];
+}
+
+export function listTradingViewVerifications(strategyId: string): Promise<Page<TradingViewVerification>> {
+  return apiFetch(`/v1/strategies/${encodeURIComponent(strategyId)}/tradingview-verifications`);
+}
+
+export function getTradingViewVerificationDetail(id: string): Promise<TradingViewVerificationDetail> {
+  return apiFetch(`/v1/tradingview-verifications/${encodeURIComponent(id)}`);
+}
+
+export function requestTradingViewVerification(
+  strategyId: string,
+  params: { performanceSummaryCsv: string; listOfTradesCsv: string },
+  idempotencyKey: string,
+): Promise<{ tradingviewVerificationId: string; parityReportId: string | null; rejectionReason: string | null }> {
+  return apiFetch(`/v1/strategies/${encodeURIComponent(strategyId)}/tradingview-verifications`, {
+    method: "POST",
+    body: params,
+    headers: { "idempotency-key": idempotencyKey },
+  });
+}
