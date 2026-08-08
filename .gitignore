@@ -2,6 +2,7 @@
 node_modules/
 dist/
 build/
+.next/
 .turbo/
 coverage/
 .env
@@ -9,6 +10,12 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+*.tsbuildinfo
+
+# Playwright test artifacts
+test-results/
+playwright-report/
+blob-report/
 
 # Definition-to-source generation output (packages/pine/src/templates.ts) --
 # build output, not source.
