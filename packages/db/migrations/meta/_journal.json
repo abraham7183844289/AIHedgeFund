@@ -8,6 +8,13 @@
       "when": 1786156530828,
       "tag": "0000_strange_omega_sentinel",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1786160247068,
+      "tag": "0001_audit_events_append_only",
+      "breakpoints": true
     }
   ]
 }

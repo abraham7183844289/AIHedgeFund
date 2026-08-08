@@ -13,7 +13,7 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 - **Money/ratios**: `numeric`, never floating point, per `CLAUDE.md` §7.4.
 - **Enums**: sourced from `@arf-os/contracts`' Zod enums (`.options`) via `pgEnum(name, Schema.options)` — never redefined by hand, so the DB and the API/agent contracts can't silently drift apart on allowed values. See `src/schema/enums.ts`.
 - **Organisation scoping**: `organisation_id` lives at the top of each ownership chain (`campaigns`, `strategies`) and cascades down via FK. Not duplicated onto every leaf table — enforcing it per-request (never trust a client-supplied org ID without a membership check) is an API-layer concern for a later phase.
-- **Immutability**: no DB-level UPDATE-blocking triggers yet — kept out of this phase's scope (schema + migrations only); noted here as a candidate follow-up, not silently built.
+- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` is the one exception: see "Audit log" below.
 
 ## Table provenance
 
@@ -38,6 +38,12 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 | `tradingview_verifications` | Designed from the verification workflow + Verification Upload screen fields | §13.2, §15.10 |
 | `report_uploads` | Designed from the TradingView report ingestion rules | CLAUDE.md §15 |
 | `organisations` / `users` / `memberships` | Spec gives no field-level shape (Clerk handles auth); minimal standard multi-tenant shape. Spec's full model has a separate `roles` table — the milestone scope folds that into a `role` enum column instead | §14.4 |
+
+## Audit log
+
+`src/audit.ts` is the sanctioned way to write and read `audit_events`: `writeAuditEvent`, `getAuditTrailForAggregate`, `getAuditTrailForActor`. `AUDIT_CATEGORIES` re-exports the 10 category labels from spec §17.4 as a documentation/autocomplete aid — `action` itself stays an open text column, not a DB enum, matching this table's existing precedent.
+
+This is the one table with real DB-level enforcement: migration `0001_audit_events_append_only.sql` adds Postgres `RULE`s that silently no-op any `UPDATE` or `DELETE` against `audit_events`, so `CLAUDE.md` §19's "tamper-evident audit trail" holds even against a bug or a direct `psql` session, not just application discipline.
 
 ## Known deliberate omission
 
