@@ -158,8 +158,8 @@ export default async function StrategyDetailPage({ params }: { params: Promise<{
       label: "Decisions",
       content: (
         <div className="empty-state">
-          Validation reports live in the Validation Lab, not on the strategy directly.{" "}
-          <a href={`/strategies/${strategy.id}/validation`}>Open the Validation Lab</a>. Committee decisions are not yet available for this build.
+          Validation reports live in the Validation Lab, and forward-test deployments live in the Forward Test Monitor -- neither lives on the strategy directly.{" "}
+          <a href={`/strategies/${strategy.id}/validation`}>Open the Validation Lab</a> or <a href={`/strategies/${strategy.id}/forward`}>the Forward Test Monitor</a>. Committee decisions are not yet available for this build.
         </div>
       ),
     },
@@ -178,6 +178,9 @@ export default async function StrategyDetailPage({ params }: { params: Promise<{
         </a>
         <a href={`/strategies/${strategy.id}/verification`} className="badge">
           TradingView Verification
+        </a>
+        <a href={`/strategies/${strategy.id}/forward`} className="badge">
+          Forward Test Monitor
         </a>
       </div>
       <Tabs tabs={tabs} />

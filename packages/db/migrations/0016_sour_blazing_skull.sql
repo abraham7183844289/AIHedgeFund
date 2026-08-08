@@ -1,0 +1,1 @@
+ALTER TABLE "forward_deployments" ADD COLUMN "quantity_value" numeric(20, 8) NOT NULL;

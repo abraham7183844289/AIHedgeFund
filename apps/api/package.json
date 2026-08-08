@@ -17,6 +17,8 @@
     "@arf-os/backtest-sdk": "workspace:*",
     "@arf-os/contracts": "workspace:*",
     "@arf-os/db": "workspace:*",
+    "@arf-os/event-bus": "workspace:*",
+    "@arf-os/paper-engine": "workspace:*",
     "@arf-os/tradingview": "workspace:*",
     "@arf-os/validation": "workspace:*",
     "@fastify/cors": "^10.0.2",

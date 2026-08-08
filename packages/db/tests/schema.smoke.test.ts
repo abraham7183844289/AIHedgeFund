@@ -26,6 +26,11 @@ const EXPECTED_TABLES = [
   "audit_events",
   "outbox_events",
   "idempotency_records",
+  "forward_deployments",
+  "signal_events",
+  "paper_orders",
+  "paper_fills",
+  "forward_equity_points",
 ];
 
 const TABLE_EXPORTS = {
@@ -52,6 +57,11 @@ const TABLE_EXPORTS = {
   audit_events: schema.auditEvents,
   outbox_events: schema.outboxEvents,
   idempotency_records: schema.idempotencyRecords,
+  forward_deployments: schema.forwardDeployments,
+  signal_events: schema.signalEvents,
+  paper_orders: schema.paperOrders,
+  paper_fills: schema.paperFills,
+  forward_equity_points: schema.forwardEquityPoints,
 } as const;
 
 describe("schema smoke test (no live DB required)", () => {
@@ -83,6 +93,8 @@ describe("schema smoke test (no live DB required)", () => {
       "audit_events",
       "outbox_events",
       "idempotency_records",
+      "paper_orders",
+      "forward_equity_points",
     ] as const;
     for (const name of immutable) {
       const columns = getTableColumns(TABLE_EXPORTS[name]);
@@ -93,6 +105,11 @@ describe("schema smoke test (no live DB required)", () => {
     const metricSnapshotColumns = getTableColumns(TABLE_EXPORTS.metric_snapshots);
     expect(metricSnapshotColumns.computedAt, "metric_snapshots should have computed_at").toBeDefined();
     expect(metricSnapshotColumns.updatedAt, "metric_snapshots should NOT have updated_at").toBeUndefined();
+
+    // paper_fills uses `filled_at` (mirrors PaperFillSchema's field name), same pattern as metric_snapshots' `computed_at`.
+    const paperFillColumns = getTableColumns(TABLE_EXPORTS.paper_fills);
+    expect(paperFillColumns.filledAt, "paper_fills should have filled_at").toBeDefined();
+    expect(paperFillColumns.updatedAt, "paper_fills should NOT have updated_at").toBeUndefined();
   });
 
   it("money/ratio columns use numeric, never floating point, per CLAUDE.md 7.4", () => {

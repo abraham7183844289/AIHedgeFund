@@ -1,0 +1,26 @@
+{
+  "name": "@arf-os/worker-forward",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "lint": "eslint . --config ../../eslint.config.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --exclude tests/integration/**",
+    "test:integration": "vitest run tests/integration"
+  },
+  "dependencies": {
+    "@arf-os/contracts": "workspace:*",
+    "@arf-os/db": "workspace:*",
+    "@arf-os/event-bus": "workspace:*",
+    "@arf-os/paper-engine": "workspace:*",
+    "drizzle-orm": "^0.38.3"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "vitest": "^3.0.4"
+  }
+}

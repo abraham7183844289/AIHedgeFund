@@ -309,3 +309,69 @@ export function requestTradingViewVerification(
     headers: { "idempotency-key": idempotencyKey },
   });
 }
+
+export interface ForwardDeployment {
+  id: string;
+  strategyVersionId: string;
+  status: string;
+  symbol: string;
+  timeframe: string;
+  webhookToken: string;
+  quantityModel: string;
+  quantityValue: string;
+  initialCapital: string;
+  startedAt: string | null;
+  pausedAt: string | null;
+  completedAt: string | null;
+  lastHeartbeatAt: string | null;
+  lastSignalAt: string | null;
+  createdAt: string;
+}
+
+export interface ForwardDeploymentHealth {
+  status: string;
+  healthStatus: "HEALTHY" | "STALE" | "N/A";
+  lastHeartbeatAt: string | null;
+  lastSignalAt: string | null;
+}
+
+export interface ForwardEquityPointRow {
+  barTime: string;
+  equityValue: string;
+}
+
+export function listForwardDeployments(strategyId: string): Promise<Page<ForwardDeployment>> {
+  return apiFetch(`/v1/strategies/${encodeURIComponent(strategyId)}/forward-deployments`);
+}
+
+export function getForwardDeploymentDetail(id: string): Promise<{ deployment: ForwardDeployment }> {
+  return apiFetch(`/v1/forward-deployments/${encodeURIComponent(id)}`);
+}
+
+export function getForwardDeploymentHealth(id: string): Promise<ForwardDeploymentHealth> {
+  return apiFetch(`/v1/forward-deployments/${encodeURIComponent(id)}/health`);
+}
+
+export function getForwardDeploymentEquity(id: string): Promise<Page<ForwardEquityPointRow>> {
+  return apiFetch(`/v1/forward-deployments/${encodeURIComponent(id)}/equity`);
+}
+
+export function createForwardDeployment(
+  strategyId: string,
+  params: { quantityModel: "fixed" | "cash" | "percent_of_equity"; quantityValue: number; initialCapital: number },
+  idempotencyKey: string,
+): Promise<{ forwardDeploymentId: string; webhookToken: string }> {
+  return apiFetch(`/v1/strategies/${encodeURIComponent(strategyId)}/forward-deployments`, {
+    method: "POST",
+    body: params,
+    headers: { "idempotency-key": idempotencyKey },
+  });
+}
+
+export function pauseForwardDeployment(id: string): Promise<{ status: string }> {
+  return apiFetch(`/v1/forward-deployments/${encodeURIComponent(id)}/pause`, { method: "POST" });
+}
+
+export function completeForwardDeployment(id: string): Promise<{ status: string }> {
+  return apiFetch(`/v1/forward-deployments/${encodeURIComponent(id)}/complete`, { method: "POST" });
+}

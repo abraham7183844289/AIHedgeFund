@@ -8,6 +8,8 @@ import { registerStrategyRoutes } from "./routes/strategies.js";
 import { registerBacktestRunRoutes } from "./routes/backtest-runs.js";
 import { registerValidationReportRoutes } from "./routes/validation-reports.js";
 import { registerTradingViewVerificationRoutes } from "./routes/tradingview-verifications.js";
+import { registerForwardDeploymentRoutes } from "./routes/forward-deployments.js";
+import { registerWebhookRoutes } from "./routes/webhooks.js";
 
 export interface BuildServerOptions {
   db: Database;
@@ -40,6 +42,8 @@ export async function buildServer(options: BuildServerOptions): Promise<FastifyI
   registerBacktestRunRoutes(app, options.db, options.authProvider);
   registerValidationReportRoutes(app, options.db, options.authProvider);
   registerTradingViewVerificationRoutes(app, options.db, options.authProvider);
+  registerForwardDeploymentRoutes(app, options.db, options.authProvider);
+  registerWebhookRoutes(app, options.db);
 
   return app;
 }

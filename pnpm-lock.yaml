@@ -60,6 +60,12 @@ importers:
       '@arf-os/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@arf-os/event-bus':
+        specifier: workspace:*
+        version: link:../../packages/event-bus
+      '@arf-os/paper-engine':
+        specifier: workspace:*
+        version: link:../../packages/paper-engine
       '@arf-os/tradingview':
         specifier: workspace:*
         version: link:../../packages/tradingview
@@ -119,6 +125,31 @@ importers:
       vitest:
         specifier: ^3.0.4
         version: 3.2.7(@types/node@22.20.1)(tsx@4.23.11)
+
+  apps/worker-forward:
+    dependencies:
+      '@arf-os/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@arf-os/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@arf-os/event-bus':
+        specifier: workspace:*
+        version: link:../../packages/event-bus
+      '@arf-os/paper-engine':
+        specifier: workspace:*
+        version: link:../../packages/paper-engine
+      drizzle-orm:
+        specifier: ^0.38.3
+        version: 0.38.4(@types/pg@8.21.0)(@types/react@19.2.18)(pg@8.22.0)(react@19.2.8)
+    devDependencies:
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.11
+      vitest:
+        specifier: ^3.0.4
+        version: 3.2.7(@types/node@26.2.0)(tsx@4.23.11)
 
   packages/agent-runtime:
     dependencies:
@@ -218,6 +249,22 @@ importers:
         specifier: ^3.0.4
         version: 3.2.7(@types/node@26.2.0)(tsx@4.23.11)
 
+  packages/event-bus:
+    dependencies:
+      '@arf-os/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@arf-os/db':
+        specifier: workspace:*
+        version: link:../db
+      drizzle-orm:
+        specifier: ^0.38.3
+        version: 0.38.4(@types/pg@8.21.0)(@types/react@19.2.18)(pg@8.22.0)(react@19.2.8)
+    devDependencies:
+      vitest:
+        specifier: ^3.0.4
+        version: 3.2.7(@types/node@26.2.0)(tsx@4.23.11)
+
   packages/metrics:
     dependencies:
       '@arf-os/contracts':
@@ -232,6 +279,16 @@ importers:
       zod:
         specifier: ^4.0.0
         version: 4.4.3
+    devDependencies:
+      vitest:
+        specifier: ^3.0.4
+        version: 3.2.7(@types/node@26.2.0)(tsx@4.23.11)
+
+  packages/paper-engine:
+    dependencies:
+      '@arf-os/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       vitest:
         specifier: ^3.0.4

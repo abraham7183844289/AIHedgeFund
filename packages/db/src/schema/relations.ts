@@ -5,6 +5,7 @@ import { strategies, strategyVersions, strategyLineage, strategyDefinitions, pin
 import { backtestRuns, trades, equityPoints, drawdownPoints } from "./testing.js";
 import { artefacts, tradingviewVerifications, reportUploads, parityReports } from "./verification.js";
 import { committeeDecisions } from "./governance.js";
+import { forwardDeployments, signalEvents, paperOrders, paperFills, forwardEquityPoints } from "./forward.js";
 
 export const organisationsRelations = relations(organisations, ({ many }) => ({
   memberships: many(memberships),
@@ -66,6 +67,7 @@ export const strategyVersionsRelations = relations(strategyVersions, ({ one, man
   committeeDecisions: many(committeeDecisions),
   tradingviewVerifications: many(tradingviewVerifications),
   artefacts: many(artefacts),
+  forwardDeployments: many(forwardDeployments),
   lineageEntries: many(strategyLineage, { relationName: "strategyLineageForVersion" }),
 }));
 
@@ -172,5 +174,53 @@ export const committeeDecisionsRelations = relations(committeeDecisions, ({ one 
   strategyVersion: one(strategyVersions, {
     fields: [committeeDecisions.strategyVersionId],
     references: [strategyVersions.id],
+  }),
+}));
+
+export const forwardDeploymentsRelations = relations(forwardDeployments, ({ one, many }) => ({
+  strategyVersion: one(strategyVersions, {
+    fields: [forwardDeployments.strategyVersionId],
+    references: [strategyVersions.id],
+  }),
+  signalEvents: many(signalEvents),
+  paperOrders: many(paperOrders),
+  equityPoints: many(forwardEquityPoints),
+}));
+
+export const signalEventsRelations = relations(signalEvents, ({ one, many }) => ({
+  forwardDeployment: one(forwardDeployments, {
+    fields: [signalEvents.forwardDeploymentId],
+    references: [forwardDeployments.id],
+  }),
+  paperOrders: many(paperOrders),
+}));
+
+export const paperOrdersRelations = relations(paperOrders, ({ one, many }) => ({
+  forwardDeployment: one(forwardDeployments, {
+    fields: [paperOrders.forwardDeploymentId],
+    references: [forwardDeployments.id],
+  }),
+  strategyVersion: one(strategyVersions, {
+    fields: [paperOrders.strategyVersionId],
+    references: [strategyVersions.id],
+  }),
+  signalEvent: one(signalEvents, {
+    fields: [paperOrders.signalEventId],
+    references: [signalEvents.id],
+  }),
+  fills: many(paperFills),
+}));
+
+export const paperFillsRelations = relations(paperFills, ({ one }) => ({
+  paperOrder: one(paperOrders, {
+    fields: [paperFills.paperOrderId],
+    references: [paperOrders.id],
+  }),
+}));
+
+export const forwardEquityPointsRelations = relations(forwardEquityPoints, ({ one }) => ({
+  forwardDeployment: one(forwardDeployments, {
+    fields: [forwardEquityPoints.forwardDeploymentId],
+    references: [forwardDeployments.id],
   }),
 }));

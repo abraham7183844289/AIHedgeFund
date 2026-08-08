@@ -5,9 +5,12 @@ import {
   ApprovalStatusSchema,
   CommitteeDecisionOutcomeSchema,
   EvidenceGradeSchema,
+  ForwardSignalEventTypeSchema,
+  ForwardTestStateSchema,
   JobStatusSchema,
   MetricNameSchema,
   MetricScopeTypeSchema,
+  PaperOrderStatusSchema,
   PromotionRecommendationSchema,
   WorkflowStateSchema,
 } from "@arf-os/contracts";
@@ -66,6 +69,14 @@ export const uploadParseStatusEnum = pgEnum("upload_parse_status", [
   "PARSED",
   "REJECTED",
 ]);
+
+export const forwardTestStateEnum = pgEnum("forward_test_state", pgEnumValues(ForwardTestStateSchema.options));
+export const paperOrderStatusEnum = pgEnum("paper_order_status", pgEnumValues(PaperOrderStatusSchema.options));
+export const forwardSignalEventTypeEnum = pgEnum(
+  "forward_signal_event_type",
+  pgEnumValues(ForwardSignalEventTypeSchema.options),
+);
+export const signalEventStatusEnum = pgEnum("signal_event_status", ["RECEIVED", "REJECTED", "PROCESSED"]);
 
 export const artefactKindEnum = pgEnum("artefact_kind", [
   "SOURCE",
