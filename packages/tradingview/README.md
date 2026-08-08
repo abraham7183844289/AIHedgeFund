@@ -1,0 +1,21 @@
+# @arf-os/tradingview
+
+TradingView Performance Summary and List of Trades CSV parsing, per `CLAUDE.md` §27 item 9 and §15 ("TradingView report ingestion").
+
+## Package placement
+
+`CLAUDE.md`'s package list (§4) doesn't name a dedicated package for this — §12 ("Pine package rules") lists "TradingView report ingestion helpers" under `packages/pine`'s ownership, but `CLAUDE.md` §27 item 9 makes it its own build phase, and the actual parsing work (delimiter/locale detection, versioned column adapters, two report types) is substantial, independently testable domain logic distinct from Pine source/manifest concerns. Rather than overload `packages/pine` with an unrelated responsibility, this is a new package — the same judgment call already made for `packages/workflow` and `packages/agent-runtime` in earlier phases, where a §27 item names a real, isolable responsibility without an exact 1:1 package already on the list.
+
+## Scope
+
+- `csv.ts` — delimiter detection (comma/semicolon/tab, by whichever produces the most header columns), and locale-aware number parsing (`"us"`: dot-decimal, comma-thousands; `"eu"`: comma-decimal, dot-thousands — inferred from the detected delimiter, since a semicolon-delimited export overwhelmingly correlates with European number formatting in practice). `parseLocaleNumber` returns `null` — never a guess — for anything that doesn't cleanly match the inferred locale's pattern, per `CLAUDE.md` §15.2: "reject ambiguous numeric formats."
+- `report-type.ts` + `adapters/*-v1.ts` — versioned column adapters (§15.2: "map columns through versioned adapters"). `list-of-trades-v1.ts` pairs each trade's Entry/Exit row (same `Trade #`) into one `ParsedTrade`; `performance-summary-v1.ts` reads a two-column (`Metric`, `Value`) shape. A header set matching neither adapter's signature is `UNKNOWN`, not guessed. A future TradingView export change gets a `v2` adapter alongside `v1`, not a mutation of it.
+- `parse.ts` — `parseTradingViewCsv`, the orchestrator: detect delimiter → identify report type → verify required columns are present (reject listing exactly what's missing if not) → parse rows → return a typed `PARSED`/`REJECTED` result with warnings.
+- `store.ts` — `recordParseResult` updates the existing `report_uploads` row's `parseStatus`/`parseWarnings` (table already exists from Phase 2, `packages/db/src/schema/verification.ts`). It does **not** persist the parsed trades/metrics themselves — see "Known limitations."
+
+## Known limitations (deliberate, documented deferrals)
+
+- **Performance Summary is simplified to a two-column (`Metric`, `Value`) shape**, not TradingView's real Overview/Performance/Trades-analysis multi-section matrix layout. No real TradingView export sample exists in this repo to design an accurate adapter against, and `CLAUDE.md` §15.2 explicitly warns against guessing an unknown column's meaning — a `v2` adapter should replace this once real sample exports are available (see fixture note below).
+- **Dates are preserved exactly as exported** (raw string), not normalised to ISO 8601. TradingView's `Date/Time` formatting varies by locale/settings the same way numbers do, and reconstructing it correctly needs the same "detect, don't guess" discipline this package already applies to numbers — deferred rather than done approximately.
+- **Parsed output is not persisted anywhere by this package.** Per `CLAUDE.md` §15.1 ("store derived parse outputs separately"), the parsed trades/metrics are "derived parse output" that belongs in object storage as its own artefact; reconstructing a relational trade ledger from it is `CLAUDE.md` §27 item 10's job ("Independent trades/equity/metrics"), a separate phase. `recordParseResult` only updates `report_uploads.parseStatus`/`parseWarnings`; the full `ParseResult` is returned to the caller.
+- **Fixtures are designed, not extracted.** `tests/fixtures/*.csv` are deliberately simple, representative exports (documented the same way `@arf-os/contracts`' Phase 1 examples are, where the spec gives prose but not a literal file) — not verified against a real TradingView export. `CLAUDE_CODE_BUILD_PROMPT.md`'s "at least two export variants" requirement is met with a US (comma/dot-decimal) and EU (semicolon/comma-decimal) variant for both report types.
