@@ -1,0 +1,18 @@
+//@version=6
+// Golden fixture: alert deployment fields are present -- a versioned,
+// structured JSON payload carrying the source hash so a forward
+// deployment can trace a signal back to the exact strategy version.
+strategy("Golden: alert payloads", overlay = true, pyramiding = 0,
+     calc_on_every_tick = false, process_orders_on_close = true,
+     commission_type = strategy.commission.percent, commission_value = 0.05,
+     slippage = 2, margin_long = 100, margin_short = 100)
+
+var string SOURCE_HASH = "sha256:golden-fixture-placeholder"
+var string ALERT_PAYLOAD_VERSION = "1.0.0"
+
+longEntry = ta.crossover(ta.ema(close, 9), ta.ema(close, 21)) and barstate.isconfirmed
+
+if longEntry
+    strategy.entry("Long", strategy.long)
+    alertPayload = '{"schemaVersion":"' + ALERT_PAYLOAD_VERSION + '","sourceHash":"' + SOURCE_HASH + '","symbol":"' + syminfo.ticker + '"}'
+    alert(alertPayload, alert.freq_once_per_bar_close)

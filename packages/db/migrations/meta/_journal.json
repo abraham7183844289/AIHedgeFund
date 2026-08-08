@@ -64,6 +64,13 @@
       "when": 1786162740229,
       "tag": "0008_agent_runtime_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1786190214660,
+      "tag": "0009_pine_and_strategy_definitions_append_only",
+      "breakpoints": true
     }
   ]
 }

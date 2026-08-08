@@ -20,6 +20,11 @@ const DATABASE_URL = process.env.DATABASE_URL;
 describe.skipIf(!DATABASE_URL)("IDEA_SCOUT minimal path (requires a live DATABASE_URL)", () => {
   let db: Database;
   const orgIdsToClean: string[] = [];
+  // prompt_versions has no organisation scoping, so it isn't removed by
+  // the organisation cascade-delete below -- cleaned up explicitly,
+  // after the org (whose cascade removes any agent_runs still
+  // referencing it), so the delete never races an FK still pointing at it.
+  const promptVersionIdsToClean: string[] = [];
 
   beforeAll(() => {
     ({ db } = createDatabase(DATABASE_URL!));
@@ -29,6 +34,10 @@ describe.skipIf(!DATABASE_URL)("IDEA_SCOUT minimal path (requires a live DATABAS
     while (orgIdsToClean.length > 0) {
       const id = orgIdsToClean.pop()!;
       await db.delete(schema.organisations).where(eq(schema.organisations.id, id));
+    }
+    while (promptVersionIdsToClean.length > 0) {
+      const id = promptVersionIdsToClean.pop()!;
+      await db.delete(schema.promptVersions).where(eq(schema.promptVersions.id, id));
     }
   });
 
@@ -64,6 +73,7 @@ describe.skipIf(!DATABASE_URL)("IDEA_SCOUT minimal path (requires a live DATABAS
       promptText: "You are the Idea Scout. Produce one Idea Card as JSON.",
     });
     await approvePromptVersion(db, promptVersionId, createId<"UserId">());
+    promptVersionIdsToClean.push(promptVersionId);
 
     const ideaContent = {
       title: "Funding-rate mean reversion on BTC perpetuals",

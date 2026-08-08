@@ -1,0 +1,8 @@
+# /pine
+
+Pine Script v6 language artefacts, per `CLAUDE.md` section 5's expected repository layout. This is distinct from `packages/pine`, which owns the TypeScript logic (manifest types, lint, hashing, generation) that reads and writes files in this tree.
+
+- `boilerplate/` — the canonical, human-readable Pine v6 strategy skeleton. `packages/pine/src/templates.ts`'s `generatePineBoilerplate` produces source equivalent in shape to this file, parameterised by a `StrategyDefinition` and `PineManifest`; this checked-in copy is the reference a human (or a Pine Engineer agent) reads to understand the required defaults, not something code loads at runtime.
+- `libraries/` — reserved for shared Pine `library()` scripts once indicator or strategy code needs to reuse common functions across strategies. Empty for now; nothing in the spec yet names a required library, so none is invented ahead of need.
+- `fixtures/` — the golden fixtures `CLAUDE.md` section 12.4 requires: one short, focused `.pine` file per required behaviour (market entry next bar, process on close, stop and target, long/short reversal, no pyramiding, session filter, confirmed higher-timeframe value, commission, slippage, margin, date windows, alert payloads). `packages/pine/tests/golden.test.ts` runs every fixture through the lint engine and asserts a clean pass. Any future runner or parser change must keep this suite green.
+- `generated/` — the output directory for definition-to-source generation. Generated files are build output, not source, and are gitignored except for a placeholder; nothing here is meant to be hand-edited or committed.

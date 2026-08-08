@@ -1,0 +1,65 @@
+//@version=6
+strategy(
+     title                    = "ARF-OS Strategy Template",
+     shorttitle               = "ARF",
+     overlay                  = true,
+     pyramiding               = 0,
+     calc_on_order_fills      = false,
+     calc_on_every_tick       = false,
+     process_orders_on_close  = true,
+     default_qty_type         = strategy.percent_of_equity,
+     default_qty_value        = 100,
+     initial_capital          = 10000,
+     currency                 = currency.USD,
+     commission_type          = strategy.commission.percent,
+     commission_value         = 0.05,
+     slippage                 = 2,
+     margin_long              = 100,
+     margin_short             = 100)
+
+// ---- Source / manifest identity (CLAUDE.md 12.2: missing source/SDL identity) ----
+var string SOURCE_HASH            = "REPLACE_WITH_SOURCE_HASH"
+var string MANIFEST_HASH          = "REPLACE_WITH_MANIFEST_HASH"
+var string ALERT_PAYLOAD_VERSION  = "1.0.0"
+
+// ---- Date / segment window inputs ----
+startDate = input.time(timestamp("2018-01-01T00:00:00"), "Start date", group = "Segment")
+endDate   = input.time(timestamp("2099-01-01T00:00:00"), "End date", group = "Segment")
+inSegment = time >= startDate and time <= endDate
+
+// ---- Bounded, non-optimisable-by-default parameters (CLAUDE.md 12.2: unbounded optimisable input) ----
+fastLength    = input.int(20, "Fast length", minval = 5, maxval = 100, step = 5, group = "Signal")
+slowLength    = input.int(50, "Slow length", minval = 10, maxval = 200, step = 5, group = "Signal")
+stopAtrMult   = input.float(2.0, "Stop ATR multiple", minval = 0.5, maxval = 10.0, step = 0.5, group = "Risk")
+targetAtrMult = input.float(3.0, "Target ATR multiple", minval = 0.5, maxval = 10.0, step = 0.5, group = "Risk")
+
+// ---- Confirmed-bar signal logic (CLAUDE.md 12.1: confirmed-bar logic) ----
+fastEma = ta.ema(close, fastLength)
+slowEma = ta.ema(close, slowLength)
+atrVal  = ta.atr(14)
+
+longEntry  = ta.crossover(fastEma, slowEma) and barstate.isconfirmed
+shortEntry = ta.crossunder(fastEma, slowEma) and barstate.isconfirmed
+
+// ---- Next-bar market entry, no pyramiding ----
+if inSegment and longEntry and strategy.position_size <= 0
+    strategy.entry("Long", strategy.long, id = "Long")
+if inSegment and shortEntry and strategy.position_size >= 0
+    strategy.entry("Short", strategy.short, id = "Short")
+
+// ---- One initial stop, one initial target per position ----
+longStop    = strategy.position_avg_price - atrVal * stopAtrMult
+longTarget  = strategy.position_avg_price + atrVal * targetAtrMult
+shortStop   = strategy.position_avg_price + atrVal * stopAtrMult
+shortTarget = strategy.position_avg_price - atrVal * targetAtrMult
+
+if strategy.position_size > 0
+    strategy.exit("Long Exit", from_entry = "Long", stop = longStop, limit = longTarget)
+if strategy.position_size < 0
+    strategy.exit("Short Exit", from_entry = "Short", stop = shortStop, limit = shortTarget)
+
+// ---- Versioned alert payload (CLAUDE.md 12.1 / 12.2: missing alert deployment fields) ----
+alertPayload = '{"schemaVersion":"' + ALERT_PAYLOAD_VERSION + '","sourceHash":"' + SOURCE_HASH + '","manifestHash":"' + MANIFEST_HASH + '","symbol":"' + syminfo.ticker + '","side":"{{strategy.order.action}}","qty":"{{strategy.order.contracts}}"}'
+
+if longEntry or shortEntry
+    alert(alertPayload, alert.freq_once_per_bar_close)

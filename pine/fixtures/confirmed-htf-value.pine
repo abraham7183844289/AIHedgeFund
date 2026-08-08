@@ -1,0 +1,16 @@
+//@version=6
+// Golden fixture: a higher-timeframe value is requested with
+// barmerge.lookahead_off and read one bar back, so the value used is
+// always from a fully confirmed higher-timeframe bar, never a
+// still-forming one.
+strategy("Golden: confirmed higher-timeframe value", overlay = true, pyramiding = 0,
+     calc_on_every_tick = false, process_orders_on_close = true,
+     commission_type = strategy.commission.percent, commission_value = 0.05,
+     slippage = 2, margin_long = 100, margin_short = 100)
+
+htfEma = request.security(syminfo.tickerid, "D", ta.ema(close, 21)[1], lookahead = barmerge.lookahead_off)
+
+longEntry = close > htfEma and barstate.isconfirmed
+
+if longEntry
+    strategy.entry("Long", strategy.long)

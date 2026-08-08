@@ -9,3 +9,8 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+
+# Definition-to-source generation output (packages/pine/src/templates.ts) --
+# build output, not source.
+pine/generated/*
+!pine/generated/.gitkeep

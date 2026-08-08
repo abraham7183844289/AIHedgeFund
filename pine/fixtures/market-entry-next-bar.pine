@@ -1,0 +1,15 @@
+//@version=6
+// Golden fixture: market order entry fills on the next bar's open, never
+// the signal bar itself, because calc_on_every_tick is false and the
+// entry only fires once barstate.isconfirmed is true.
+strategy("Golden: market entry next bar", overlay = true, pyramiding = 0,
+     calc_on_every_tick = false, process_orders_on_close = true,
+     commission_type = strategy.commission.percent, commission_value = 0.05,
+     slippage = 2, margin_long = 100, margin_short = 100)
+
+fastEma = ta.ema(close, 9)
+slowEma = ta.ema(close, 21)
+longEntry = ta.crossover(fastEma, slowEma) and barstate.isconfirmed
+
+if longEntry
+    strategy.entry("Long", strategy.long)

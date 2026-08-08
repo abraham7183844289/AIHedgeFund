@@ -169,4 +169,25 @@ describe.skipIf(!DATABASE_URL)("strategy registry (requires a live DATABASE_URL)
     const [row] = await db.select().from(strategyVersions).where(eq(strategyVersions.id, v1.id));
     expect(row?.definitionHash).toBe("sha256:original");
   });
+
+  it("the database itself rejects UPDATE against strategy_definitions", async () => {
+    const { strategyId } = await seedStrategy();
+    const v1 = await createStrategyVersion(db, {
+      strategyId,
+      definitionHash: "sha256:original",
+      changeReason: "initial version",
+    });
+    await attachStrategyDefinition(db, {
+      strategyVersionId: v1.id,
+      sdl: { schemaVersion: "1.0.0" },
+      sdlHash: "sha256:sdl-original",
+    });
+
+    await db.execute(
+      sql`UPDATE strategy_definitions SET sdl_hash = 'sha256:tampered' WHERE strategy_version_id = ${v1.id}`,
+    );
+
+    const [row] = await db.select().from(strategyDefinitions).where(eq(strategyDefinitions.strategyVersionId, v1.id));
+    expect(row?.sdlHash).toBe("sha256:sdl-original");
+  });
 });

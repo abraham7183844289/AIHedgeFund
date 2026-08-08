@@ -1,0 +1,19 @@
+//@version=6
+// Golden fixture: an opposite-direction signal reverses the position
+// (closes the existing side and opens the other) without pyramiding,
+// since strategy.entry replaces rather than adds to a net position when
+// pyramiding = 0.
+strategy("Golden: long/short reversal", overlay = true, pyramiding = 0,
+     calc_on_every_tick = false, process_orders_on_close = true,
+     commission_type = strategy.commission.percent, commission_value = 0.05,
+     slippage = 2, margin_long = 100, margin_short = 100)
+
+fastEma = ta.ema(close, 9)
+slowEma = ta.ema(close, 21)
+longEntry  = ta.crossover(fastEma, slowEma) and barstate.isconfirmed
+shortEntry = ta.crossunder(fastEma, slowEma) and barstate.isconfirmed
+
+if longEntry
+    strategy.entry("Long", strategy.long)
+if shortEntry
+    strategy.entry("Short", strategy.short)

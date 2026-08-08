@@ -13,7 +13,7 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 - **Money/ratios**: `numeric`, never floating point, per `CLAUDE.md` §7.4.
 - **Enums**: sourced from `@arf-os/contracts`' Zod enums (`.options`) via `pgEnum(name, Schema.options)` — never redefined by hand, so the DB and the API/agent contracts can't silently drift apart on allowed values. See `src/schema/enums.ts`.
 - **Organisation scoping**: `organisation_id` lives at the top of each ownership chain (`campaigns`, `strategies`) and cascades down via FK. Not duplicated onto every leaf table — enforcing it per-request (never trust a client-supplied org ID without a membership check) is an API-layer concern for a later phase.
-- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` gets UPDATE+DELETE blocked (no outgoing FKs at all, so no cascade path can ever need it). `strategy_versions`, `workflow_transitions`, `agent_runs`, and `handoffs` get UPDATE blocked only — each of these cascades from a parent table, and blocking DELETE too breaks the organisation-purge cascade (confirmed empirically twice, migrations 0003 and 0006) — see "Strategy registry" below.
+- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` gets UPDATE+DELETE blocked (no outgoing FKs at all, so no cascade path can ever need it). `strategy_versions`, `workflow_transitions`, `agent_runs`, `handoffs`, `strategy_definitions`, and `pine_revisions` get UPDATE blocked only — each of these cascades from a parent table, and blocking DELETE too breaks the organisation-purge cascade (confirmed empirically, migrations 0003 and 0006) — see "Strategy registry" below.
 
 ## Table provenance
 
@@ -68,6 +68,10 @@ Three small Phase 2 gaps surfaced and were fixed while building this:
 ## Agent runtime
 
 `prompt_versions`, `agent_runs`, `handoffs`, and `idea_cards` are not part of the original 23-table milestone list this README's "Scope" section describes — `CLAUDE.md` §27 item 7 ("Agent-run storage and structured handoffs") calls for them regardless, so they were added when that phase needed them rather than treated as permanently out of scope. `agent_runs` and `handoffs` mirror the Phase 1 `AgentOutputSchema`/`HandoffSchema` contracts field-for-field and get the same UPDATE-only append-only treatment as `strategy_versions`/`workflow_transitions` (both cascade from parent tables). `prompt_versions` deliberately stays fully mutable — its whole design is status promotion (`DRAFT` → `CHALLENGER` → `APPROVED`/`DEPRECATED`, spec §11.2) via `UPDATE`, and it isn't organisation-scoped at all (prompts are a system-wide agent-runtime resource). See `@arf-os/agent-runtime`'s README for the actual read/write logic.
+
+## Pine source and manifest storage
+
+Migration `0009` closes a gap left open since Phase 5: `strategy_definitions` and `pine_revisions` store exactly the two artefacts `CLAUDE.md` §3.1 names alongside "strategy version" itself ("Pine source", "Strategy definition") as things that must never be mutated, but neither table got the append-only `RULE` treatment `strategy_versions` did in migration `0003` — until now. Both get UPDATE blocked only, same reasoning as everywhere else in this table: both cascade from `strategy_versions`, so blocking `DELETE` too would break the organisation-purge cascade. See `@arf-os/pine`'s README for the actual read/write logic (`createPineRevision`) and the lint/hash/generation logic that produces what gets stored here.
 
 ## Known deliberate omission
 

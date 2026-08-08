@@ -1,0 +1,16 @@
+//@version=6
+// Golden fixture: an explicit start/end date window gates entries, so a
+// backtest or forward segment can be bounded reproducibly.
+strategy("Golden: date windows", overlay = true, pyramiding = 0,
+     calc_on_every_tick = false, process_orders_on_close = true,
+     commission_type = strategy.commission.percent, commission_value = 0.05,
+     slippage = 2, margin_long = 100, margin_short = 100)
+
+startDate = input.time(timestamp("2018-01-01T00:00:00"), "Start date")
+endDate   = input.time(timestamp("2099-01-01T00:00:00"), "End date")
+inSegment = time >= startDate and time <= endDate
+
+longEntry = ta.crossover(ta.ema(close, 9), ta.ema(close, 21)) and barstate.isconfirmed
+
+if inSegment and longEntry
+    strategy.entry("Long", strategy.long)
