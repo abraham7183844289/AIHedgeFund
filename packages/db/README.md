@@ -13,7 +13,7 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 - **Money/ratios**: `numeric`, never floating point, per `CLAUDE.md` §7.4.
 - **Enums**: sourced from `@arf-os/contracts`' Zod enums (`.options`) via `pgEnum(name, Schema.options)` — never redefined by hand, so the DB and the API/agent contracts can't silently drift apart on allowed values. See `src/schema/enums.ts`.
 - **Organisation scoping**: `organisation_id` lives at the top of each ownership chain (`campaigns`, `strategies`) and cascades down via FK. Not duplicated onto every leaf table — enforcing it per-request (never trust a client-supplied org ID without a membership check) is an API-layer concern for a later phase.
-- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` and `workflow_transitions` (UPDATE+DELETE blocked) and `strategy_versions` (UPDATE blocked only) are the exceptions — see "Audit log" and "Strategy registry" below.
+- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` gets UPDATE+DELETE blocked (no outgoing FKs at all, so no cascade path can ever need it). `strategy_versions`, `workflow_transitions`, `agent_runs`, and `handoffs` get UPDATE blocked only — each of these cascades from a parent table, and blocking DELETE too breaks the organisation-purge cascade (confirmed empirically twice, migrations 0003 and 0006) — see "Strategy registry" below.
 
 ## Table provenance
 
@@ -38,6 +38,10 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 | `tradingview_verifications` | Designed from the verification workflow + Verification Upload screen fields | §13.2, §15.10 |
 | `report_uploads` | Designed from the TradingView report ingestion rules | CLAUDE.md §15 |
 | `organisations` / `users` / `memberships` | Spec gives no field-level shape (Clerk handles auth); minimal standard multi-tenant shape. Spec's full model has a separate `roles` table — the milestone scope folds that into a `role` enum column instead | §14.4 |
+| `workflow_transitions` | Mirrors `StateTransitionSchema` (Phase 1) directly; added in Phase 6, not part of the original 23-table list | §5.1, CLAUDE.md §10 |
+| `agent_runs` / `handoffs` | Mirror `AgentOutputSchema`/`HandoffSchema` (Phase 1) directly; added in Phase 7, not part of the original 23-table list | §6.2, §8, CLAUDE.md §27 item 7 |
+| `prompt_versions` | Spec-concrete field list (role, semantic version, content hash, status, benchmark score, approved by, approved at); added in Phase 7 | §11.2 |
+| `idea_cards` | Mirrors `IdeaCardSchema` (Phase 7, designed from prose); added in Phase 7 | §7.2 |
 
 ## Audit log
 
@@ -56,6 +60,14 @@ Three small Phase 2 gaps surfaced and were fixed while building this:
 - `strategy_lineage.parent_version_id` now has `ON DELETE CASCADE` (it didn't before). Without it, a full organisation-purge cascade delete gets blocked outright once a real lineage row exists — confirmed empirically, not assumed: `strategy_lineage.strategy_version_id` already cascaded, but the `parent_version_id` FK defaulted to `NO ACTION`, so Postgres refused to delete a parent version referenced that way.
 
 **Append-only enforcement, extended and corrected.** Migration `0003` adds the same kind of Postgres `RULE` migration `0001` added for `audit_events`, this time for `strategy_versions` (CLAUDE.md §3.1 / §26: "never mutate a tested strategy version") — but **UPDATE only, not DELETE**. `strategies` has `ON DELETE CASCADE` onto `strategy_versions` (deleting a whole organisation is legitimate), and a `DO INSTEAD NOTHING` rule on `DELETE` broke that cascade at the Postgres referential-integrity level — confirmed empirically, it made the Phase 2 cascade-delete test fail outright rather than no-op cleanly. `audit_events` has no incoming cascade-delete path, so that risk didn't apply there.
+
+## Workflow transitions
+
+`workflow_transitions` mirrors `@arf-os/contracts`' `StateTransitionSchema` (spec §5.1) field-for-field and is written exclusively by `@arf-os/workflow`'s `transition()` function (Phase 6) — this package doesn't provide a helper for it directly, the way `audit.ts`/`registry.ts` do for their tables, since the whole point is that every write goes through the workflow engine's policy checks first, per `CLAUDE.md` §10 ("never scatter transition checks across route handlers").
+
+## Agent runtime
+
+`prompt_versions`, `agent_runs`, `handoffs`, and `idea_cards` are not part of the original 23-table milestone list this README's "Scope" section describes — `CLAUDE.md` §27 item 7 ("Agent-run storage and structured handoffs") calls for them regardless, so they were added when that phase needed them rather than treated as permanently out of scope. `agent_runs` and `handoffs` mirror the Phase 1 `AgentOutputSchema`/`HandoffSchema` contracts field-for-field and get the same UPDATE-only append-only treatment as `strategy_versions`/`workflow_transitions` (both cascade from parent tables). `prompt_versions` deliberately stays fully mutable — its whole design is status promotion (`DRAFT` → `CHALLENGER` → `APPROVED`/`DEPRECATED`, spec §11.2) via `UPDATE`, and it isn't organisation-scoped at all (prompts are a system-wide agent-runtime resource). See `@arf-os/agent-runtime`'s README for the actual read/write logic.
 
 ## Known deliberate omission
 

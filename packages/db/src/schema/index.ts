@@ -6,4 +6,5 @@ export * from "./testing.js";
 export * from "./verification.js";
 export * from "./governance.js";
 export * from "./platform.js";
+export * from "./agent-runtime.js";
 export * from "./relations.js";

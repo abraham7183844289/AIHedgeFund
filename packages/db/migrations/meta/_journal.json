@@ -50,6 +50,20 @@
       "when": 1786161693536,
       "tag": "0006_workflow_transitions_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1786162723878,
+      "tag": "0007_typical_reavers",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1786162740229,
+      "tag": "0008_agent_runtime_append_only",
+      "breakpoints": true
     }
   ]
 }

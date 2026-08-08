@@ -30,6 +30,25 @@ importers:
         specifier: ^8.20.0
         version: 8.66.0(eslint@9.39.5)(typescript@5.9.3)
 
+  packages/agent-runtime:
+    dependencies:
+      '@arf-os/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@arf-os/db':
+        specifier: workspace:*
+        version: link:../db
+      drizzle-orm:
+        specifier: ^0.38.3
+        version: 0.38.4(@types/pg@8.21.0)(pg@8.22.0)(react@19.2.8)
+      zod:
+        specifier: ^4.0.0
+        version: 4.4.3
+    devDependencies:
+      vitest:
+        specifier: ^3.0.4
+        version: 3.2.7(@types/node@26.2.0)
+
   packages/auth:
     dependencies:
       '@arf-os/contracts':

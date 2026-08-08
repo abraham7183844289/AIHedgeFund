@@ -17,3 +17,4 @@ export * from "./schemas/committee-decision.js";
 export * from "./schemas/domain-event.js";
 export * from "./schemas/state-transition.js";
 export * from "./schemas/idempotency-record.js";
+export * from "./schemas/idea-card.js";

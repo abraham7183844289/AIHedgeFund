@@ -29,6 +29,7 @@ Field shapes below come from a full read of `AI_RESEARCH_HEDGE_FUND_SPEC.md` at 
 | Paper Order | `schemas/paper-order.ts` | Designed from prose (forward-signal fields it originates from; order-lifecycle event types) | §7.8, §15.9 |
 | Paper Fill | `schemas/paper-fill.ts` | Designed from prose (declared execution rules; fill-model lag health field) | §7.8 |
 | Idempotency Record | `schemas/idempotency-record.ts` | Not in the spec at all — exists to satisfy `CLAUDE.md` §3.6 and the API's `Idempotency-Key` contract | CLAUDE.md §3.6, §17.5 |
+| Idea Card | `schemas/idea-card.ts` | Designed from prose (an 18-field bullet list, not a JSON example) — the Idea Scout lane's required output, added in Phase 7 for the build prompt's named minimal agent-runtime path | §7.2 |
 
 ## Known deliberate deferral
 
