@@ -8,11 +8,13 @@ import { committeeDecisions } from "./governance.js";
 import { forwardDeployments, signalEvents, paperOrders, paperFills, forwardEquityPoints } from "./forward.js";
 import { promptVersions } from "./agent-runtime.js";
 import { benchmarkSuites, benchmarkTasks, practiceRuns, promptPromotions } from "./practice.js";
+import { portfolioSnapshots } from "./portfolio.js";
 
 export const organisationsRelations = relations(organisations, ({ many }) => ({
   memberships: many(memberships),
   campaigns: many(campaigns),
   strategies: many(strategies),
+  portfolioSnapshots: many(portfolioSnapshots),
 }));
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -251,6 +253,13 @@ export const practiceRunsRelations = relations(practiceRuns, ({ one }) => ({
   promptVersion: one(promptVersions, {
     fields: [practiceRuns.promptVersionId],
     references: [promptVersions.id],
+  }),
+}));
+
+export const portfolioSnapshotsRelations = relations(portfolioSnapshots, ({ one }) => ({
+  organisation: one(organisations, {
+    fields: [portfolioSnapshots.organisationId],
+    references: [organisations.id],
   }),
 }));
 

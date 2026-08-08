@@ -62,6 +62,7 @@ export type BenchmarkSuiteId = Brand<"BenchmarkSuiteId">;
 export type BenchmarkTaskId = Brand<"BenchmarkTaskId">;
 export type PracticeRunId = Brand<"PracticeRunId">;
 export type PromptPromotionId = Brand<"PromptPromotionId">;
+export type PortfolioSnapshotId = Brand<"PortfolioSnapshotId">;
 
 export const OrganisationIdSchema = idSchema<"OrganisationId">();
 export const UserIdSchema = idSchema<"UserId">();
@@ -107,3 +108,4 @@ export const BenchmarkSuiteIdSchema = idSchema<"BenchmarkSuiteId">();
 export const BenchmarkTaskIdSchema = idSchema<"BenchmarkTaskId">();
 export const PracticeRunIdSchema = idSchema<"PracticeRunId">();
 export const PromptPromotionIdSchema = idSchema<"PromptPromotionId">();
+export const PortfolioSnapshotIdSchema = idSchema<"PortfolioSnapshotId">();

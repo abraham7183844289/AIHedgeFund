@@ -134,6 +134,20 @@
       "when": 1786218300000,
       "tag": "0018_practice_evidence_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1786220275314,
+      "tag": "0019_sparkling_fallen_one",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1786220400000,
+      "tag": "0020_portfolio_snapshots_append_only",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,7 @@ Next.js App Router frontend, per `CLAUDE.md` §27 item 11 and §18 (frontend rul
 - Strategy Library (`/strategies`) — lists strategies, filterable by campaign.
 - Strategy Detail (`/strategies/[id]`) — tabbed view: Evidence summary, SDL, Pine source and manifest, and Lineage all render real data from `apps/api`; TradingView verification, Trades, Equity and drawdown, Metrics, Decisions, and Audit show an explicit "not available yet" empty state — this phase has no data source wired for them, and CLAUDE.md §25/18 requires real loading/empty/error states, never a fabricated chart or number standing in for missing data.
 - Practice Arena (`/practice`, `/practice/[role]`, Phase 16) — a role picker plus a per-role screen: benchmark suites/tasks (hidden tasks never render `expectedOutput`, spec §15.13), prompt-version create/challenger-mark, a form to submit a practice run (a human pastes a candidate output as JSON, since no live model provider exists — see `@arf-os/agent-runtime`'s README), the resulting scorecard, and promote/reject actions on a `CHALLENGER` prompt.
+- Portfolio Research (`/portfolio`, `/portfolio/[id]`, Phase 17) — a candidate picker (PAPER_APPROVED strategies, checkbox-select 2+), a "build snapshot" action, and a snapshot detail view rendering the return-correlation matrix and symbol-concentration table `apps/api`'s portfolio routes compute (`@arf-os/metrics`' `computeEquityCorrelation`/`computeConcentration`).
 
 ## Local setup
 

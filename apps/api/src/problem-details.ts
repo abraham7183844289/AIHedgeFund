@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { ZodError } from "zod";
 import { UnauthenticatedError, ForbiddenError } from "@arf-os/auth";
 
 /**
@@ -86,6 +87,25 @@ export function toProblemDetails(request: FastifyRequest, reply: FastifyReply, e
       instance,
       code: "FORBIDDEN",
       traceId,
+    };
+  }
+
+  // Routes call `Schema.parse(request.body)` directly (CLAUDE.md section
+  // 17.1's thin-handler pattern) rather than wrapping every call site in
+  // its own try/catch -- this is the one place that maps the resulting
+  // ZodError onto section 7.5's problem-details shape instead of letting
+  // it fall through to a bare, misleading 500.
+  if (error instanceof ZodError) {
+    reply.status(400);
+    return {
+      type: "https://arf-os.dev/problems/invalid_request",
+      title: "Invalid request body",
+      status: 400,
+      detail: "The request body did not match the expected schema.",
+      instance,
+      code: "INVALID_REQUEST",
+      traceId,
+      validationErrors: error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message })),
     };
   }
 

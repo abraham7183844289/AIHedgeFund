@@ -19,6 +19,7 @@
     "@arf-os/contracts": "workspace:*",
     "@arf-os/db": "workspace:*",
     "@arf-os/event-bus": "workspace:*",
+    "@arf-os/metrics": "workspace:*",
     "@arf-os/paper-engine": "workspace:*",
     "@arf-os/tradingview": "workspace:*",
     "@arf-os/validation": "workspace:*",

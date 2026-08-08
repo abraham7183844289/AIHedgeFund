@@ -35,6 +35,7 @@ const EXPECTED_TABLES = [
   "benchmark_tasks",
   "practice_runs",
   "prompt_promotions",
+  "portfolio_snapshots",
 ];
 
 const TABLE_EXPORTS = {
@@ -70,6 +71,7 @@ const TABLE_EXPORTS = {
   benchmark_tasks: schema.benchmarkTasks,
   practice_runs: schema.practiceRuns,
   prompt_promotions: schema.promptPromotions,
+  portfolio_snapshots: schema.portfolioSnapshots,
 } as const;
 
 describe("schema smoke test (no live DB required)", () => {
@@ -104,6 +106,7 @@ describe("schema smoke test (no live DB required)", () => {
       "paper_orders",
       "forward_equity_points",
       "practice_runs",
+      "portfolio_snapshots",
     ] as const;
     for (const name of immutable) {
       const columns = getTableColumns(TABLE_EXPORTS[name]);

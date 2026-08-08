@@ -9,4 +9,5 @@ export * from "./platform.js";
 export * from "./agent-runtime.js";
 export * from "./forward.js";
 export * from "./practice.js";
+export * from "./portfolio.js";
 export * from "./relations.js";

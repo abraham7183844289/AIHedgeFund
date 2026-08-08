@@ -15,6 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             ARF-OS
           </a>
           <a href="/practice">Practice Arena</a>
+          <a href="/portfolio">Portfolio Research</a>
         </header>
         <main className="app-main">{children}</main>
       </body>

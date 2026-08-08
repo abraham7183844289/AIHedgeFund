@@ -16,6 +16,8 @@ Route handlers are deliberately thin (`CLAUDE.md` §17.1): authenticate → auth
 
 `src/routes/practice.ts` (Phase 16, `CLAUDE.md` §27 item 16) adds the Practice Arena: `GET /v1/practice/roles/:role/benchmark-suites` (never returns a hidden task's `expectedOutput`), prompt-version create/challenger-mark/list, `POST /v1/practice/benchmark-tasks/:id/runs` (scores a candidate output deterministically via `@arf-os/agent-runtime`'s `submitPracticeRun`, `Idempotency-Key` required), the role scorecard, and `POST /v1/practice/prompt-promotions` (the only place a challenger can become the new `APPROVED` prompt — always a human decision, `Idempotency-Key` required). These resources are not organisation-scoped, same as `prompt_versions` itself.
 
+`src/routes/portfolio.ts` (Phase 17, `CLAUDE.md` §27 item 17) adds Portfolio Research, scoped per `@arf-os/metrics`' README to return correlation and symbol concentration only: `GET /v1/portfolio/candidates` (strategies whose latest version's latest `workflow_transitions` row reached `PAPER_APPROVED` — the same real lifecycle gate `forward-deployments.ts` uses), `POST /v1/portfolio/snapshots` (computes a pairwise correlation matrix and symbol concentration from each candidate's latest `SUCCEEDED` backtest run's equity points, `Idempotency-Key` required, at least 2 strategy versions), and `GET /v1/portfolio/snapshots`/`:id`. Unlike the practice-arena resources, portfolio snapshots ARE organisation-scoped directly (`organisation_id` on the row), since a snapshot spans multiple strategies and must never mix strategies across organisations.
+
 ## Auth
 
 `src/auth.ts`'s `createAuthPreHandler` requires `Authorization: Bearer <token>` (verified via `@arf-os/auth`'s `AuthProvider`) and `X-Organisation-Id` (checked against a real membership row via `requireOrganisationMembership` — CLAUDE.md §19: never trust a client-supplied organisation ID without a membership check).
@@ -24,7 +26,7 @@ Route handlers are deliberately thin (`CLAUDE.md` §17.1): authenticate → auth
 
 ## Errors
 
-`src/problem-details.ts` implements `CLAUDE.md` §7.5's problem-details shape (`type`/`title`/`status`/`detail`/`instance`/`code`/`traceId`, optional `validationErrors`). Unknown errors map to a bare 500 with no internal detail in the response body — the real error still reaches the server log via `request.log.error`.
+`src/problem-details.ts` implements `CLAUDE.md` §7.5's problem-details shape (`type`/`title`/`status`/`detail`/`instance`/`code`/`traceId`, optional `validationErrors`). Unknown errors map to a bare 500 with no internal detail in the response body — the real error still reaches the server log via `request.log.error`. Routes call `Schema.parse(request.body)` directly rather than wrapping every call site in its own try/catch (found and fixed in Phase 17, since it affected every route in this file, not just the new one) — `toProblemDetails` maps the resulting `ZodError` to a `400` with populated `validationErrors`, so an invalid request body is never a misleading bare `500`.
 
 ## Known limitations
 

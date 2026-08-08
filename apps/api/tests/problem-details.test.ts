@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
 import { UnauthenticatedError, ForbiddenError } from "@arf-os/auth";
 import { NotFoundProblem, ProblemDetailsError, toProblemDetails } from "../src/problem-details.js";
 
@@ -51,6 +52,17 @@ describe("toProblemDetails", () => {
 
     const withoutHeader = toProblemDetails(fakeRequest(), fakeReply(), new NotFoundProblem("x", "y"));
     expect(withoutHeader.traceId).toBeTruthy();
+  });
+
+  it("maps a ZodError (from a route's Schema.parse(request.body)) to 400 with validationErrors, not a bare 500", () => {
+    const reply = fakeReply();
+    const schema = z.object({ strategyVersionIds: z.array(z.string()).min(2) });
+    const zodError = schema.safeParse({ strategyVersionIds: ["only-one"] }).error!;
+    const problem = toProblemDetails(fakeRequest(), reply, zodError);
+    expect(reply.status).toHaveBeenCalledWith(400);
+    expect(problem.code).toBe("INVALID_REQUEST");
+    expect(problem.status).toBe(400);
+    expect(problem.validationErrors).toEqual([{ path: "strategyVersionIds", message: expect.any(String) }]);
   });
 
   it("preserves validationErrors when present", () => {

@@ -458,3 +458,60 @@ export function decidePromptPromotion(
     headers: { "idempotency-key": idempotencyKey },
   });
 }
+
+export interface PortfolioCandidate {
+  strategyId: string;
+  strategyName: string;
+  strategyVersionId: string;
+  versionNumber: number;
+  backtestRunId: string | null;
+  symbol: string | null;
+}
+
+export interface CorrelationMatrixEntry {
+  a: string;
+  b: string;
+  status: "OK" | "INSUFFICIENT_DATA";
+  correlation: number | null;
+  sampleSize: number;
+}
+
+export interface ConcentrationEntry {
+  key: string;
+  count: number;
+  sharePct: number;
+}
+
+export interface PortfolioSnapshot {
+  id: string;
+  organisationId: string;
+  name: string;
+  strategyVersionIds: string[];
+  correlationMatrix: CorrelationMatrixEntry[];
+  symbolConcentration: ConcentrationEntry[];
+  generatedByUserId: string;
+  createdAt: string;
+}
+
+export function listPortfolioCandidates(): Promise<{ items: PortfolioCandidate[] }> {
+  return apiFetch("/v1/portfolio/candidates");
+}
+
+export function listPortfolioSnapshots(): Promise<{ items: PortfolioSnapshot[] }> {
+  return apiFetch("/v1/portfolio/snapshots");
+}
+
+export function getPortfolioSnapshotDetail(id: string): Promise<{ snapshot: PortfolioSnapshot }> {
+  return apiFetch(`/v1/portfolio/snapshots/${encodeURIComponent(id)}`);
+}
+
+export function createPortfolioSnapshot(
+  params: { name: string; strategyVersionIds: string[] },
+  idempotencyKey: string,
+): Promise<{ portfolioSnapshotId: string }> {
+  return apiFetch("/v1/portfolio/snapshots", {
+    method: "POST",
+    body: params,
+    headers: { "idempotency-key": idempotencyKey },
+  });
+}

@@ -11,6 +11,7 @@ import { registerTradingViewVerificationRoutes } from "./routes/tradingview-veri
 import { registerForwardDeploymentRoutes } from "./routes/forward-deployments.js";
 import { registerWebhookRoutes } from "./routes/webhooks.js";
 import { registerPracticeRoutes } from "./routes/practice.js";
+import { registerPortfolioRoutes } from "./routes/portfolio.js";
 
 export interface BuildServerOptions {
   db: Database;
@@ -46,6 +47,7 @@ export async function buildServer(options: BuildServerOptions): Promise<FastifyI
   registerForwardDeploymentRoutes(app, options.db, options.authProvider);
   registerWebhookRoutes(app, options.db);
   registerPracticeRoutes(app, options.db, options.authProvider);
+  registerPortfolioRoutes(app, options.db, options.authProvider);
 
   return app;
 }
