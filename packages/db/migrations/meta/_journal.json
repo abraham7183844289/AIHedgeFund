@@ -36,6 +36,20 @@
       "when": 1786161287471,
       "tag": "0004_sticky_bloodstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1786161683397,
+      "tag": "0005_sturdy_the_hood",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1786161693536,
+      "tag": "0006_workflow_transitions_append_only",
+      "breakpoints": true
     }
   ]
 }

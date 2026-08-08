@@ -13,7 +13,7 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 - **Money/ratios**: `numeric`, never floating point, per `CLAUDE.md` §7.4.
 - **Enums**: sourced from `@arf-os/contracts`' Zod enums (`.options`) via `pgEnum(name, Schema.options)` — never redefined by hand, so the DB and the API/agent contracts can't silently drift apart on allowed values. See `src/schema/enums.ts`.
 - **Organisation scoping**: `organisation_id` lives at the top of each ownership chain (`campaigns`, `strategies`) and cascades down via FK. Not duplicated onto every leaf table — enforcing it per-request (never trust a client-supplied org ID without a membership check) is an API-layer concern for a later phase.
-- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` (UPDATE+DELETE blocked) and `strategy_versions` (UPDATE blocked only) are the exceptions — see "Audit log" and "Strategy registry" below.
+- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` and `workflow_transitions` (UPDATE+DELETE blocked) and `strategy_versions` (UPDATE blocked only) are the exceptions — see "Audit log" and "Strategy registry" below.
 
 ## Table provenance
 
