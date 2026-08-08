@@ -13,7 +13,7 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 - **Money/ratios**: `numeric`, never floating point, per `CLAUDE.md` §7.4.
 - **Enums**: sourced from `@arf-os/contracts`' Zod enums (`.options`) via `pgEnum(name, Schema.options)` — never redefined by hand, so the DB and the API/agent contracts can't silently drift apart on allowed values. See `src/schema/enums.ts`.
 - **Organisation scoping**: `organisation_id` lives at the top of each ownership chain (`campaigns`, `strategies`) and cascades down via FK. Not duplicated onto every leaf table — enforcing it per-request (never trust a client-supplied org ID without a membership check) is an API-layer concern for a later phase.
-- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` gets UPDATE+DELETE blocked (no outgoing FKs at all, so no cascade path can ever need it). `strategy_versions`, `workflow_transitions`, `agent_runs`, `handoffs`, `strategy_definitions`, and `pine_revisions` get UPDATE blocked only — each of these cascades from a parent table, and blocking DELETE too breaks the organisation-purge cascade (confirmed empirically, migrations 0003 and 0006) — see "Strategy registry" below.
+- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` gets UPDATE+DELETE blocked (no outgoing FKs at all, so no cascade path can ever need it). `strategy_versions`, `workflow_transitions`, `agent_runs`, `handoffs`, `strategy_definitions`, `pine_revisions`, and `validation_reports` get UPDATE blocked only — each of these cascades from a parent table, and blocking DELETE too breaks the organisation-purge cascade (confirmed empirically, migrations 0003 and 0006) — see "Strategy registry" below.
 
 ## Table provenance
 
@@ -27,6 +27,7 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 | `strategy_lineage` | Designed from the version-branching lineage requirements | §5.2 |
 | `trades` | Designed from the Trade table UI column list | §15.7 |
 | `parity_reports` | Designed from the parity-check field set (paired local/reported values) | §13.4, §15 |
+| `validation_reports` | Mirrors `ValidationReportSchema` (Phase 1) field-for-field; `backtest_runs.triggered_by_user_id` (Phase 13) makes CLAUDE.md §3.4's creator/validator separation a real, checkable fact | §7.7, §16, CLAUDE.md §3.4 |
 | `artefacts` | Designed from the object-store path convention; Postgres holds identity/checksum, the object itself is authoritative in object storage (CLAUDE.md §9.1) | §14.7 |
 | `audit_events` | Exact fields from CLAUDE.md §9.4; category list documented here, not enforced as a DB enum | CLAUDE.md §9.4, spec §17.4 |
 | `outbox_events` | Not in the spec at all — exists to satisfy CLAUDE.md's transactional-outbox requirement; payload mirrors `DomainEventSchema` | CLAUDE.md §9.3 |

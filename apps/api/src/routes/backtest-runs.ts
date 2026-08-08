@@ -72,6 +72,7 @@ export function registerBacktestRunRoutes(app: FastifyInstance, db: Database, au
       parameterSetId: `fast${body.fastLength ?? 10}-slow${body.slowLength ?? 30}`,
       artefactPrefix: `runs/${latestVersion.id}`,
       initialCapital: 10_000,
+      triggeredByUserId: auth.userId,
     });
 
     const response = { backtestRunId };

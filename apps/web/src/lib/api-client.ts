@@ -213,3 +213,34 @@ export function triggerBacktestRun(
     headers: { "idempotency-key": idempotencyKey },
   });
 }
+
+export interface ValidationReport {
+  id: string;
+  strategyVersionId: string;
+  validatorUserId: string;
+  robustnessTestIds: string[];
+  promotionRecommendation: string;
+  evidenceGrade: string;
+  hardFailures: string[];
+  softConcerns: string[];
+  rejectionCase: string;
+  unresolvedQuestions: string[];
+  independentOfCreator: boolean;
+  createdAt: string;
+}
+
+export function listValidationReports(strategyId: string): Promise<Page<ValidationReport>> {
+  return apiFetch(`/v1/strategies/${encodeURIComponent(strategyId)}/validation-reports`);
+}
+
+export function getValidationReportDetail(id: string): Promise<{ report: ValidationReport }> {
+  return apiFetch(`/v1/validation-reports/${encodeURIComponent(id)}`);
+}
+
+export function requestValidationReport(strategyId: string, idempotencyKey: string): Promise<{ validationReportId: string }> {
+  return apiFetch(`/v1/strategies/${encodeURIComponent(strategyId)}/validation-reports`, {
+    method: "POST",
+    body: {},
+    headers: { "idempotency-key": idempotencyKey },
+  });
+}

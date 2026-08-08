@@ -1,6 +1,14 @@
 import { boolean, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { strategyVersions } from "./strategy.js";
-import { jobStatusEnum, metricNameEnum, metricScopeTypeEnum, parityStatusEnum } from "./enums.js";
+import { users } from "./identity.js";
+import {
+  evidenceGradeEnum,
+  jobStatusEnum,
+  metricNameEnum,
+  metricScopeTypeEnum,
+  parityStatusEnum,
+  promotionRecommendationEnum,
+} from "./enums.js";
 
 /**
  * Exact columns from spec section 14.5's "BacktestRun" canonical field
@@ -30,6 +38,15 @@ export const backtestRuns = pgTable("backtest_runs", {
   randomSeed: integer("random_seed"),
   errorCode: text("error_code"),
   artefactPrefix: text("artefact_prefix").notNull(),
+  /**
+   * Not in spec section 14.5's canonical field list. Added in Phase 13
+   * so CLAUDE.md section 3.4's "creator cannot be sole validator" is a
+   * real, checkable fact rather than only a documented convention --
+   * @arf-os/validation's role-separation check compares this against
+   * the validating user. Nullable: a run triggered by a background
+   * worker (no human actor) legitimately has none.
+   */
+  triggeredByUserId: uuid("triggered_by_user_id").references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -127,5 +144,35 @@ export const parityReports = pgTable("parity_reports", {
   firstTradeMatches: boolean("first_trade_matches"),
   lastTradeMatches: boolean("last_trade_matches"),
   firstDivergence: text("first_divergence"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Mirrors @arf-os/contracts' ValidationReportSchema (Phase 1) field-for-
+ * field. `robustnessTestIds` stays an empty-array-capable column with no
+ * backing `robustness_tests` table yet -- the spec's robustness test
+ * types (Monte Carlo, neighbourhood survival, parameter heatmaps) need
+ * simulation infrastructure this phase doesn't build (see
+ * @arf-os/validation's README). `independentOfCreator` is NOT NULL,
+ * defaulting to true and enforced at true by the application layer
+ * (createValidationReport) -- CLAUDE.md section 3.4's "creator cannot be
+ * sole validator" as a real constraint, not just a naming convention.
+ */
+export const validationReports = pgTable("validation_reports", {
+  id: uuid("id").primaryKey(),
+  strategyVersionId: uuid("strategy_version_id")
+    .notNull()
+    .references(() => strategyVersions.id, { onDelete: "cascade" }),
+  validatorUserId: uuid("validator_user_id")
+    .notNull()
+    .references(() => users.id),
+  robustnessTestIds: uuid("robustness_test_ids").array().notNull().default([]),
+  promotionRecommendation: promotionRecommendationEnum("promotion_recommendation").notNull(),
+  evidenceGrade: evidenceGradeEnum("evidence_grade").notNull(),
+  hardFailures: text("hard_failures").array().notNull().default([]),
+  softConcerns: text("soft_concerns").array().notNull().default([]),
+  rejectionCase: text("rejection_case").notNull(),
+  unresolvedQuestions: text("unresolved_questions").array().notNull().default([]),
+  independentOfCreator: boolean("independent_of_creator").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -11,6 +11,7 @@ export interface PersistBacktestResultContext {
   segmentId?: string;
   artefactPrefix: string;
   initialCapital: number;
+  triggeredByUserId?: string;
 }
 
 /**
@@ -42,6 +43,7 @@ export async function persistBacktestResult(
     environmentHash: result.environmentHash,
     artefactPrefix: context.artefactPrefix,
     initialCapital: context.initialCapital,
+    ...(context.triggeredByUserId !== undefined ? { triggeredByUserId: context.triggeredByUserId } : {}),
     trades: result.trades,
     status: result.status === "SUCCEEDED" ? "SUCCEEDED" : result.status === "CANCELLED" ? "CANCELLED" : "FAILED_TERMINAL",
     ...(result.errorDetails ? { errorCode: result.errorDetails.code } : {}),

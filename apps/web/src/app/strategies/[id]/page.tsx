@@ -148,7 +148,16 @@ export default async function StrategyDetailPage({ params }: { params: Promise<{
         <div className="empty-state">This is the first version — no lineage record.</div>
       ),
     },
-    { id: "decisions", label: "Decisions", content: notYetAvailable("Committee decisions") },
+    {
+      id: "decisions",
+      label: "Decisions",
+      content: (
+        <div className="empty-state">
+          Validation reports live in the Validation Lab, not on the strategy directly.{" "}
+          <a href={`/strategies/${strategy.id}/validation`}>Open the Validation Lab</a>. Committee decisions are not yet available for this build.
+        </div>
+      ),
+    },
     { id: "audit", label: "Audit", content: notYetAvailable("Audit timeline") },
   ];
 
@@ -158,6 +167,9 @@ export default async function StrategyDetailPage({ params }: { params: Promise<{
         <h1 className="detail-header__title">{strategy.name}</h1>
         <a href={`/strategies/${strategy.id}/backtests`} className="badge">
           Backtest Lab
+        </a>
+        <a href={`/strategies/${strategy.id}/validation`} className="badge">
+          Validation Lab
         </a>
       </div>
       <Tabs tabs={tabs} />

@@ -60,6 +60,9 @@ importers:
       '@arf-os/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@arf-os/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       '@fastify/cors':
         specifier: ^10.0.2
         version: 10.1.0
@@ -251,6 +254,25 @@ importers:
         version: 3.2.7(@types/node@26.2.0)(tsx@4.23.11)
 
   packages/tradingview:
+    dependencies:
+      '@arf-os/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@arf-os/db':
+        specifier: workspace:*
+        version: link:../db
+      drizzle-orm:
+        specifier: ^0.38.3
+        version: 0.38.4(@types/pg@8.21.0)(@types/react@19.2.18)(pg@8.22.0)(react@19.2.8)
+      zod:
+        specifier: ^4.0.0
+        version: 4.4.3
+    devDependencies:
+      vitest:
+        specifier: ^3.0.4
+        version: 3.2.7(@types/node@26.2.0)(tsx@4.23.11)
+
+  packages/validation:
     dependencies:
       '@arf-os/contracts':
         specifier: workspace:*

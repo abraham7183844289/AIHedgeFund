@@ -26,6 +26,8 @@ export interface IngestBacktestRunInput {
   /** Defaults to "SUCCEEDED" (this function's original contract: ingesting an already-finished run). A non-SUCCEEDED status skips equity/drawdown/metric computation entirely -- a failed or cancelled run has no real equity curve to reconstruct. */
   status?: "SUCCEEDED" | "FAILED_TERMINAL" | "CANCELLED";
   errorCode?: string;
+  /** The user who triggered this run, if any (a background worker run has none). Feeds @arf-os/validation's role-separation check (CLAUDE.md section 3.4). */
+  triggeredByUserId?: string;
 }
 
 export interface IngestBacktestRunResult {
@@ -78,6 +80,7 @@ export async function ingestBacktestRun(db: Database, input: IngestBacktestRunIn
       environmentHash: input.environmentHash,
       errorCode: input.errorCode ?? null,
       artefactPrefix: input.artefactPrefix,
+      triggeredByUserId: input.triggeredByUserId ?? null,
     });
 
     if (succeeded && input.trades.length > 0) {

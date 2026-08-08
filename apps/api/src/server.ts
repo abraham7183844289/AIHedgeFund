@@ -6,6 +6,7 @@ import { toProblemDetails } from "./problem-details.js";
 import { registerCampaignRoutes } from "./routes/campaigns.js";
 import { registerStrategyRoutes } from "./routes/strategies.js";
 import { registerBacktestRunRoutes } from "./routes/backtest-runs.js";
+import { registerValidationReportRoutes } from "./routes/validation-reports.js";
 
 export interface BuildServerOptions {
   db: Database;
@@ -36,6 +37,7 @@ export async function buildServer(options: BuildServerOptions): Promise<FastifyI
   registerCampaignRoutes(app, options.db, options.authProvider);
   registerStrategyRoutes(app, options.db, options.authProvider);
   registerBacktestRunRoutes(app, options.db, options.authProvider);
+  registerValidationReportRoutes(app, options.db, options.authProvider);
 
   return app;
 }
