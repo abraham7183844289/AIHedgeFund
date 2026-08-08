@@ -13,7 +13,7 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 - **Money/ratios**: `numeric`, never floating point, per `CLAUDE.md` §7.4.
 - **Enums**: sourced from `@arf-os/contracts`' Zod enums (`.options`) via `pgEnum(name, Schema.options)` — never redefined by hand, so the DB and the API/agent contracts can't silently drift apart on allowed values. See `src/schema/enums.ts`.
 - **Organisation scoping**: `organisation_id` lives at the top of each ownership chain (`campaigns`, `strategies`) and cascades down via FK. Not duplicated onto every leaf table — enforcing it per-request (never trust a client-supplied org ID without a membership check) is an API-layer concern for a later phase.
-- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` is the one exception: see "Audit log" below.
+- **Immutability**: no general DB-level UPDATE-blocking triggers — kept out of scope for most tables (app-level convention only). `audit_events` (UPDATE+DELETE blocked) and `strategy_versions` (UPDATE blocked only) are the exceptions — see "Audit log" and "Strategy registry" below.
 
 ## Table provenance
 
@@ -45,9 +45,21 @@ The product spec's full DB model (`AI_RESEARCH_HEDGE_FUND_SPEC.md` §14.4) lists
 
 This is the one table with real DB-level enforcement: migration `0001_audit_events_append_only.sql` adds Postgres `RULE`s that silently no-op any `UPDATE` or `DELETE` against `audit_events`, so `CLAUDE.md` §19's "tamper-evident audit trail" holds even against a bug or a direct `psql` session, not just application discipline.
 
+## Strategy registry
+
+`src/registry.ts` implements CLAUDE.md §27 item 5. `createStrategyVersion` is the one way to create a version — it computes `version_number` and, per CLAUDE.md §9.3's named transaction pair ("strategy-version creation plus lineage"), atomically inserts the matching `strategy_lineage` row whenever `parentVersionId` is set. `attachStrategyDefinition` turns a Postgres unique-constraint violation into a typed `DuplicateStrategyDefinitionError` rather than a raw error code.
+
+Three small Phase 2 gaps surfaced and were fixed while building this:
+
+- `strategy_versions.status` is now **nullable**. It uses spec §1.3's approval-level enum (`RESEARCH_APPROVED`, `PAPER_APPROVED`, `LIVE_CANDIDATE`, `LIVE_APPROVED`, `REJECTED`, `ARCHIVED`), none of which means "just created, not yet evaluated" — the spec's own wording ("a strategy *can receive* one of these statuses") implies a version may not have one yet, so `createStrategyVersion` leaves it `null` rather than forcing a synthetic value the spec never names.
+- `strategy_definitions.strategy_version_id` now has a **unique index** — Phase 2 documented "one SDL per version" in prose but never enforced it.
+- `strategy_lineage.parent_version_id` now has `ON DELETE CASCADE` (it didn't before). Without it, a full organisation-purge cascade delete gets blocked outright once a real lineage row exists — confirmed empirically, not assumed: `strategy_lineage.strategy_version_id` already cascaded, but the `parent_version_id` FK defaulted to `NO ACTION`, so Postgres refused to delete a parent version referenced that way.
+
+**Append-only enforcement, extended and corrected.** Migration `0003` adds the same kind of Postgres `RULE` migration `0001` added for `audit_events`, this time for `strategy_versions` (CLAUDE.md §3.1 / §26: "never mutate a tested strategy version") — but **UPDATE only, not DELETE**. `strategies` has `ON DELETE CASCADE` onto `strategy_versions` (deleting a whole organisation is legitimate), and a `DO INSTEAD NOTHING` rule on `DELETE` broke that cascade at the Postgres referential-integrity level — confirmed empirically, it made the Phase 2 cascade-delete test fail outright rather than no-op cleanly. `audit_events` has no incoming cascade-delete path, so that risk didn't apply there.
+
 ## Known deliberate omission
 
-`strategies` has no `current_version_id` pointer. Deriving the current/latest version is left to a query (highest `version_number`) rather than a denormalised FK, both to avoid a `strategies` ↔ `strategy_versions` circular reference and because maintaining that pointer is workflow-transition logic that belongs to `packages/workflow` (a later phase), not the schema.
+`strategies` has no `current_version_id` pointer. Deriving the current/latest version is left to a query (`getLatestVersionNumber`, or the highest `version_number`) rather than a denormalised FK, both to avoid a `strategies` ↔ `strategy_versions` circular reference and because maintaining that pointer is workflow-transition logic that belongs to `packages/workflow` (a later phase), not the schema.
 
 ## Local development
 

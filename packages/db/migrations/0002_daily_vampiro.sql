@@ -1,0 +1,2 @@
+ALTER TABLE "strategy_versions" ALTER COLUMN "status" DROP NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "strategy_definitions_version_idx" ON "strategy_definitions" USING btree ("strategy_version_id");

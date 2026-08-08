@@ -1,0 +1,22 @@
+-- CLAUDE.md section 3.1: "Never mutate a tested strategy version."
+-- CLAUDE.md section 26 ("Never do these things"): states the same rule
+-- again explicitly.
+--
+-- Same pattern as migration 0001 for audit_events: an application-level
+-- convention of "nothing calls UPDATE" is not the same guarantee as the
+-- database itself refusing. Any UPDATE against strategy_versions now
+-- silently does nothing. Corrections happen the only way CLAUDE.md allows
+-- — a brand new version with parent_version_id pointing back — never by
+-- editing history in place.
+--
+-- Unlike audit_events (migration 0001), DELETE is deliberately NOT blocked
+-- here: strategies.strategy_id has ON DELETE CASCADE onto strategy_versions
+-- (deleting a whole organisation/strategy is a legitimate operation, e.g.
+-- account deletion), and a DO INSTEAD NOTHING rule on DELETE breaks that
+-- cascade at the Postgres referential-integrity level rather than letting
+-- it fall through cleanly — confirmed empirically: it made Phase 2's
+-- existing cascade-delete test fail with a referential-integrity error,
+-- not a clean no-op. audit_events has no incoming cascade-delete path, so
+-- that risk didn't apply there.
+CREATE RULE strategy_versions_no_update AS
+	ON UPDATE TO "strategy_versions" DO INSTEAD NOTHING;

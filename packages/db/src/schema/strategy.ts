@@ -1,4 +1,4 @@
-import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { campaigns } from "./research.js";
 import { organisations } from "./identity.js";
 import { approvalStatusEnum } from "./enums.js";
@@ -30,6 +30,14 @@ export const strategies = pgTable("strategies", {
  * `agent_runs` is not part of this milestone's DB table list (it belongs to
  * a later phase's agent-runtime persistence), so this is a forward
  * reference by value only, not a constraint, for now.
+ *
+ * `status` uses spec section 1.3's approval-level enum ("a strategy can
+ * RECEIVE one of these statuses" — RESEARCH_APPROVED, PAPER_APPROVED,
+ * LIVE_CANDIDATE, LIVE_APPROVED, REJECTED, ARCHIVED). None of those six
+ * values means "just created, not yet evaluated" — the spec's own wording
+ * ("can receive") implies a version may not have one yet, so this is
+ * nullable rather than forcing a synthetic value the spec never names.
+ * registry.ts's createStrategyVersion leaves it null.
  */
 export const strategyVersions = pgTable("strategy_versions", {
   id: uuid("id").primaryKey(),
@@ -38,7 +46,7 @@ export const strategyVersions = pgTable("strategy_versions", {
     .references(() => strategies.id, { onDelete: "cascade" }),
   parentVersionId: uuid("parent_version_id"),
   versionNumber: integer("version_number").notNull(),
-  status: approvalStatusEnum("status").notNull(),
+  status: approvalStatusEnum("status"),
   definitionHash: text("definition_hash").notNull(),
   pineSourceHash: text("pine_source_hash"),
   manifestHash: text("manifest_hash"),
@@ -59,7 +67,7 @@ export const strategyLineage = pgTable("strategy_lineage", {
   strategyVersionId: uuid("strategy_version_id")
     .notNull()
     .references(() => strategyVersions.id, { onDelete: "cascade" }),
-  parentVersionId: uuid("parent_version_id").references(() => strategyVersions.id),
+  parentVersionId: uuid("parent_version_id").references(() => strategyVersions.id, { onDelete: "cascade" }),
   changeCategory: text("change_category").notNull(),
   changedFields: text("changed_fields").array().notNull(),
   evidenceIds: uuid("evidence_ids").array().notNull().default([]),
@@ -70,7 +78,10 @@ export const strategyLineage = pgTable("strategy_lineage", {
 
 /**
  * Wraps the Phase 1 StrategyDefinitionSchema (@arf-os/contracts) as JSONB —
- * one immutable SDL document per strategy version.
+ * one immutable SDL document per strategy version. The unique index is what
+ * actually enforces "one" — Phase 2 documented that intent in prose but
+ * never added the constraint; registry.ts's attachStrategyDefinition relies
+ * on it to reject a second attachment for the same version.
  */
 export const strategyDefinitions = pgTable("strategy_definitions", {
   id: uuid("id").primaryKey(),
@@ -80,7 +91,7 @@ export const strategyDefinitions = pgTable("strategy_definitions", {
   sdl: jsonb("sdl").notNull(),
   sdlHash: text("sdl_hash").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => [uniqueIndex("strategy_definitions_version_idx").on(table.strategyVersionId)]);
 
 /**
  * Per CLAUDE.md section 9.1, Pine source bundles are large immutable
