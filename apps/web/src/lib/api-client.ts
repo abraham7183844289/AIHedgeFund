@@ -25,7 +25,13 @@ export class ApiError extends Error {
   }
 }
 
-async function apiFetch<T>(path: string): Promise<T> {
+interface ApiFetchOptions {
+  method?: "GET" | "POST";
+  body?: unknown;
+  headers?: Record<string, string>;
+}
+
+async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   if (!DEV_USER_TOKEN || !DEV_ORGANISATION_ID) {
     throw new Error(
       "ARF_DEV_USER_TOKEN and ARF_DEV_ORGANISATION_ID must be set (apps/web/.env.local) until real Clerk session wiring lands.",
@@ -33,10 +39,14 @@ async function apiFetch<T>(path: string): Promise<T> {
   }
 
   const response = await fetch(`${API_URL}${path}`, {
+    method: options.method ?? "GET",
     headers: {
       authorization: `Bearer ${DEV_USER_TOKEN}`,
       "x-organisation-id": DEV_ORGANISATION_ID,
+      ...(options.body !== undefined ? { "content-type": "application/json" } : {}),
+      ...options.headers,
     },
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
     cache: "no-store",
   });
 
@@ -130,4 +140,76 @@ export function listStrategies(campaignId?: string): Promise<Page<Strategy>> {
 
 export function getStrategyDetail(id: string): Promise<StrategyDetail> {
   return apiFetch(`/v1/strategies/${encodeURIComponent(id)}`);
+}
+
+export interface BacktestRun {
+  id: string;
+  strategyVersionId: string;
+  runnerType: string;
+  runnerVersion: string;
+  status: string;
+  symbolId: string;
+  timeframe: string;
+  parameterSetId: string;
+  errorCode: string | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export interface TradeRow {
+  id: string;
+  direction: string;
+  entryTime: string;
+  exitTime: string | null;
+  entryPrice: string;
+  exitPrice: string | null;
+  quantity: string;
+  grossPnl: string | null;
+  fees: string;
+  netPnl: string | null;
+}
+
+export interface EquityPointRow {
+  barTime: string;
+  equityValue: string;
+}
+
+export interface DrawdownPointRow {
+  barTime: string;
+  drawdownValue: string;
+  drawdownPct: string;
+}
+
+export interface MetricSnapshotRow {
+  metricName: string;
+  value: string;
+  unit: string;
+}
+
+export interface BacktestRunDetail {
+  run: BacktestRun;
+  trades: TradeRow[];
+  equityPoints: EquityPointRow[];
+  drawdownPoints: DrawdownPointRow[];
+  metrics: MetricSnapshotRow[];
+}
+
+export function listBacktestRuns(strategyId: string): Promise<Page<BacktestRun>> {
+  return apiFetch(`/v1/strategies/${encodeURIComponent(strategyId)}/backtest-runs`);
+}
+
+export function getBacktestRunDetail(id: string): Promise<BacktestRunDetail> {
+  return apiFetch(`/v1/backtest-runs/${encodeURIComponent(id)}`);
+}
+
+export function triggerBacktestRun(
+  strategyId: string,
+  params: { fastLength?: number; slowLength?: number },
+  idempotencyKey: string,
+): Promise<{ backtestRunId: string }> {
+  return apiFetch(`/v1/strategies/${encodeURIComponent(strategyId)}/backtest-runs`, {
+    method: "POST",
+    body: params,
+    headers: { "idempotency-key": idempotencyKey },
+  });
 }

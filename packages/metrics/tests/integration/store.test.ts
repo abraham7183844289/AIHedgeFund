@@ -112,4 +112,36 @@ describe.skipIf(!DATABASE_URL)("ingestBacktestRun (requires a live DATABASE_URL)
     const tradeRows = await db.select().from(schema.trades).where(eq(schema.trades.backtestRunId, backtestRunId));
     expect(tradeRows).toHaveLength(0);
   });
+
+  it("records a FAILED_TERMINAL run without computing equity/drawdown/metrics", async () => {
+    const { strategyVersionId } = await seedStrategyVersion();
+
+    const { backtestRunId, metricSnapshotIds } = await ingestBacktestRun(db, {
+      strategyVersionId,
+      runnerType: "reference-runner",
+      runnerVersion: "1.0.0",
+      datasetVersionId: "dataset-v1",
+      symbolId: "BYBIT:BTCUSDT.P",
+      timeframe: "60",
+      parameterSetId: "param-set-1",
+      costModel: {},
+      executionModel: {},
+      sourceHash: "sha256:test-source-failed",
+      environmentHash: "sha256:test-env",
+      artefactPrefix: `runs/${strategyVersionId}-failed`,
+      initialCapital: INITIAL_CAPITAL,
+      trades: [],
+      status: "FAILED_TERMINAL",
+      errorCode: "INSUFFICIENT_BARS",
+    });
+
+    expect(metricSnapshotIds).toHaveLength(0);
+
+    const [run] = await db.select().from(schema.backtestRuns).where(eq(schema.backtestRuns.id, backtestRunId));
+    expect(run?.status).toBe("FAILED_TERMINAL");
+    expect(run?.errorCode).toBe("INSUFFICIENT_BARS");
+
+    const equityRows = await db.select().from(schema.equityPoints).where(eq(schema.equityPoints.backtestRunId, backtestRunId));
+    expect(equityRows).toHaveLength(0);
+  });
 });

@@ -51,6 +51,9 @@ importers:
       '@arf-os/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@arf-os/backtest-sdk':
+        specifier: workspace:*
+        version: link:../../packages/backtest-sdk
       '@arf-os/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -147,6 +150,28 @@ importers:
       svix:
         specifier: ^1.45.1
         version: 1.99.1
+    devDependencies:
+      vitest:
+        specifier: ^3.0.4
+        version: 3.2.7(@types/node@26.2.0)(tsx@4.23.11)
+
+  packages/backtest-sdk:
+    dependencies:
+      '@arf-os/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@arf-os/db':
+        specifier: workspace:*
+        version: link:../db
+      '@arf-os/metrics':
+        specifier: workspace:*
+        version: link:../metrics
+      drizzle-orm:
+        specifier: ^0.38.3
+        version: 0.38.4(@types/pg@8.21.0)(@types/react@19.2.18)(pg@8.22.0)(react@19.2.8)
+      zod:
+        specifier: ^4.0.0
+        version: 4.4.3
     devDependencies:
       vitest:
         specifier: ^3.0.4

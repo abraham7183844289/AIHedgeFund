@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "@arf-os/db";
 import { backtestRuns, drawdownPoints, equityPoints, metricSnapshots, trades } from "@arf-os/db";
-import { createId } from "@arf-os/contracts";
+import { createId, type MetricName } from "@arf-os/contracts";
 import { computeDrawdown } from "./drawdown.js";
 import { reconstructEquity } from "./equity.js";
 import { computeAllMetrics } from "./trade-metrics.js";
@@ -23,6 +23,9 @@ export interface IngestBacktestRunInput {
   artefactPrefix: string;
   initialCapital: number;
   trades: ClosedTrade[];
+  /** Defaults to "SUCCEEDED" (this function's original contract: ingesting an already-finished run). A non-SUCCEEDED status skips equity/drawdown/metric computation entirely -- a failed or cancelled run has no real equity curve to reconstruct. */
+  status?: "SUCCEEDED" | "FAILED_TERMINAL" | "CANCELLED";
+  errorCode?: string;
 }
 
 export interface IngestBacktestRunResult {
@@ -41,14 +44,19 @@ export interface IngestBacktestRunResult {
  * way. All five tables already exist (Phase 2, packages/db/src/schema/
  * testing.ts); this is the first code that writes to any of them.
  *
- * `status` is always SUCCEEDED: this ingests an already-finished trade
+ * `status` defaults to SUCCEEDED: this ingests an already-finished trade
  * ledger, not a running job (a job-lifecycle backtest_runs row belongs
- * to whichever worker actually drives execution -- a later phase).
+ * to whichever worker actually drives execution -- a later phase). A
+ * caller that already knows its run failed (e.g. a BacktestRunner
+ * result) can pass status explicitly; equity/drawdown/metrics are only
+ * computed for a SUCCEEDED run.
  */
 export async function ingestBacktestRun(db: Database, input: IngestBacktestRunInput): Promise<IngestBacktestRunResult> {
-  const equity = reconstructEquity(input.trades, input.initialCapital);
-  const drawdown = computeDrawdown(equity);
-  const metrics = computeAllMetrics(input.trades, drawdown, equity);
+  const status = input.status ?? "SUCCEEDED";
+  const succeeded = status === "SUCCEEDED";
+  const equity = succeeded ? reconstructEquity(input.trades, input.initialCapital) : [];
+  const drawdown = succeeded ? computeDrawdown(equity) : [];
+  const metrics = succeeded ? computeAllMetrics(input.trades, drawdown, equity) : null;
 
   return db.transaction(async (tx) => {
     const backtestRunId = createId<"BacktestRunId">();
@@ -64,14 +72,15 @@ export async function ingestBacktestRun(db: Database, input: IngestBacktestRunIn
       parameterSetId: input.parameterSetId,
       costModel: input.costModel,
       executionModel: input.executionModel,
-      status: "SUCCEEDED",
+      status,
       completedAt: new Date(),
       sourceHash: input.sourceHash,
       environmentHash: input.environmentHash,
+      errorCode: input.errorCode ?? null,
       artefactPrefix: input.artefactPrefix,
     });
 
-    if (input.trades.length > 0) {
+    if (succeeded && input.trades.length > 0) {
       await tx.insert(trades).values(
         input.trades.map((trade) => ({
           id: createId<"TradeId">(),
@@ -114,14 +123,14 @@ export async function ingestBacktestRun(db: Database, input: IngestBacktestRunIn
     }
 
     const metricSnapshotIds: string[] = [];
-    const metricRows = Object.entries(metrics)
+    const metricRows = Object.entries(metrics ?? {})
       .filter(([, result]) => result.value !== null)
       .map(([metricName, result]) => {
         const id = createId<"MetricSnapshotId">();
         metricSnapshotIds.push(id);
         return {
           id,
-          metricName: metricName as keyof typeof metrics,
+          metricName: metricName as MetricName,
           value: result.value!.toFixed(8),
           unit: result.unit,
           calculationVersion: CALCULATION_VERSION,

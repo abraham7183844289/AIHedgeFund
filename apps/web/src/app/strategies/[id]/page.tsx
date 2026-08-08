@@ -96,9 +96,34 @@ export default async function StrategyDetailPage({ params }: { params: Promise<{
       label: "TradingView verification",
       content: notYetAvailable("TradingView verification"),
     },
-    { id: "trades", label: "Trades", content: notYetAvailable("Trade data") },
-    { id: "equity", label: "Equity and drawdown", content: notYetAvailable("Equity and drawdown charts") },
-    { id: "metrics", label: "Metrics", content: notYetAvailable("Computed metrics") },
+    {
+      id: "trades",
+      label: "Trades",
+      content: (
+        <div className="empty-state">
+          Trade data lives per backtest run, not on the strategy directly.{" "}
+          <a href={`/strategies/${strategy.id}/backtests`}>Open the Backtest Lab</a> to run one and see its trades.
+        </div>
+      ),
+    },
+    {
+      id: "equity",
+      label: "Equity and drawdown",
+      content: (
+        <div className="empty-state">
+          Equity and drawdown charts live per backtest run. <a href={`/strategies/${strategy.id}/backtests`}>Open the Backtest Lab</a>.
+        </div>
+      ),
+    },
+    {
+      id: "metrics",
+      label: "Metrics",
+      content: (
+        <div className="empty-state">
+          Computed metrics live per backtest run. <a href={`/strategies/${strategy.id}/backtests`}>Open the Backtest Lab</a>.
+        </div>
+      ),
+    },
     {
       id: "lineage",
       label: "Lineage",
@@ -131,6 +156,9 @@ export default async function StrategyDetailPage({ params }: { params: Promise<{
     <div>
       <div className="detail-header">
         <h1 className="detail-header__title">{strategy.name}</h1>
+        <a href={`/strategies/${strategy.id}/backtests`} className="badge">
+          Backtest Lab
+        </a>
       </div>
       <Tabs tabs={tabs} />
     </div>

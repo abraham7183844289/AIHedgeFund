@@ -1,15 +1,16 @@
 # @arf-os/api
 
-Fastify HTTP API, per `CLAUDE.md` §27 item 11 and §17 (API rules). First app in the monorepo — `apps/` didn't exist before this phase.
+Fastify HTTP API, per `CLAUDE.md` §27 items 11-12 and §17 (API rules). First app in the monorepo — `apps/` didn't exist before Phase 11.
 
 ## Scope
-
-Read-only endpoints powering the Strategy Library and Strategy Detail screens (`apps/web`):
 
 - `GET /v1/campaigns` — cursor-paginated, organisation-scoped.
 - `GET /v1/campaigns/:id`
 - `GET /v1/strategies?campaignId=` — cursor-paginated, organisation-scoped.
 - `GET /v1/strategies/:id` — includes the latest `strategy_versions` row plus its attached SDL, Pine revision, and lineage, each explicitly `null` (not omitted) when absent, so the frontend can tell "not attached yet" apart from "still loading."
+- `POST /v1/strategies/:id/backtest-runs` — this API's first write endpoint. Runs `@arf-os/backtest-sdk`'s `ReferenceRunner` synchronously against the standard fixture dataset for the strategy's latest version, and persists the result via `persistBacktestResult`. Requires an `Idempotency-Key` header (`CLAUDE.md` §17.5) — a repeated key with the same body replays the original response; a repeated key with a different body is rejected with `409`.
+- `GET /v1/strategies/:id/backtest-runs` — list runs for a strategy's latest version.
+- `GET /v1/backtest-runs/:id` — full detail: the run plus its trades, equity points, drawdown points, and metric snapshots. Organisation ownership is checked by walking `strategy_version → strategy → organisation_id`, since `backtest_runs` has no direct organisation column.
 
 Route handlers are deliberately thin (`CLAUDE.md` §17.1): authenticate → authorise → validate → call `@arf-os/db` → map → return. No SQL or business logic beyond the query itself lives in `src/routes/*.ts`.
 
@@ -25,6 +26,6 @@ Route handlers are deliberately thin (`CLAUDE.md` §17.1): authenticate → auth
 
 ## Known limitations
 
-- Read-only. No write endpoints (campaign/strategy creation, SDL/Pine upload, decisions) yet — those need idempotency-key handling (`CLAUDE.md` §17.5) and are a larger, separate lift than this phase's "Strategy Library and Strategy Detail" scope calls for.
+- Still no campaign/strategy/SDL/Pine-upload write endpoints, or decisions — only backtest-run triggering has been built so far.
 - No rate limiting yet (`CLAUDE.md` §19: "Rate limit public endpoints") — these endpoints are all authenticated, not public, but this should still be added before any endpoint here is exposed without auth.
 - `DevAuthProvider` accepts any non-empty token as a valid identity — strictly for local development and tests, gated out of any production path in `main.ts`.

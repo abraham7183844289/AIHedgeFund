@@ -20,9 +20,9 @@ test.describe("Strategy Library and Strategy Detail", () => {
     // Evidence summary tab is active by default.
     await expect(page.locator("[role=tabpanel]")).toContainText("Approval status");
 
-    // A tab this phase has no data source for shows an explicit empty state, never fabricated data.
+    // Trade data lives per backtest run (Phase 12's Backtest Lab), not on the strategy directly -- never fabricated on this tab.
     await page.getByRole("tab", { name: "Trades" }).click();
-    await expect(page.locator("[role=tabpanel]")).toContainText("not available yet");
+    await expect(page.locator("[role=tabpanel]")).toContainText("Backtest Lab");
   });
 
   test("filtering by campaign updates the strategy list via a real query param", async ({ page }) => {
