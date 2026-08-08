@@ -375,3 +375,86 @@ export function pauseForwardDeployment(id: string): Promise<{ status: string }> 
 export function completeForwardDeployment(id: string): Promise<{ status: string }> {
   return apiFetch(`/v1/forward-deployments/${encodeURIComponent(id)}/complete`, { method: "POST" });
 }
+
+export interface BenchmarkTaskRow {
+  id: string;
+  benchmarkSuiteId: string;
+  name: string;
+  taskInput: unknown;
+  expectedOutput?: unknown;
+  isHidden: boolean;
+  createdAt: string;
+}
+
+export interface BenchmarkSuiteRow {
+  id: string;
+  role: string;
+  name: string;
+  description: string;
+  createdAt: string;
+  tasks: BenchmarkTaskRow[];
+}
+
+export interface PromptVersionRow {
+  id: string;
+  role: string;
+  semanticVersion: string;
+  contentHash: string;
+  promptText: string;
+  status: "DRAFT" | "CHALLENGER" | "APPROVED" | "DEPRECATED";
+  benchmarkScore: string | null;
+  approvedByUserId: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+}
+
+export interface ScorecardEntry {
+  promptVersionId: string;
+  semanticVersion: string;
+  status: string;
+  averageScore: number | null;
+  sampleSize: number;
+}
+
+export function listBenchmarkSuitesForRole(role: string): Promise<{ items: BenchmarkSuiteRow[] }> {
+  return apiFetch(`/v1/practice/roles/${encodeURIComponent(role)}/benchmark-suites`);
+}
+
+export function listPromptVersionsForRole(role: string): Promise<{ items: PromptVersionRow[] }> {
+  return apiFetch(`/v1/practice/roles/${encodeURIComponent(role)}/prompt-versions`);
+}
+
+export function getScorecardForRole(role: string): Promise<{ items: ScorecardEntry[] }> {
+  return apiFetch(`/v1/practice/roles/${encodeURIComponent(role)}/scorecard`);
+}
+
+export function createPromptVersion(params: { role: string; semanticVersion: string; promptText: string }): Promise<{ promptVersionId: string }> {
+  return apiFetch("/v1/practice/prompt-versions", { method: "POST", body: params });
+}
+
+export function markPromptVersionAsChallenger(id: string): Promise<{ status: string }> {
+  return apiFetch(`/v1/practice/prompt-versions/${encodeURIComponent(id)}/challenger`, { method: "POST" });
+}
+
+export function submitPracticeRun(
+  benchmarkTaskId: string,
+  params: { promptVersionId: string; candidateOutput: unknown },
+  idempotencyKey: string,
+): Promise<{ practiceRunId: string; score: number; matchedFields: string[]; mismatchedFields: string[] }> {
+  return apiFetch(`/v1/practice/benchmark-tasks/${encodeURIComponent(benchmarkTaskId)}/runs`, {
+    method: "POST",
+    body: params,
+    headers: { "idempotency-key": idempotencyKey },
+  });
+}
+
+export function decidePromptPromotion(
+  params: { challengerPromptVersionId: string; decision: "PROMOTED" | "REJECTED" },
+  idempotencyKey: string,
+): Promise<{ promptPromotionId: string }> {
+  return apiFetch("/v1/practice/prompt-promotions", {
+    method: "POST",
+    body: params,
+    headers: { "idempotency-key": idempotencyKey },
+  });
+}

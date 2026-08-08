@@ -18,6 +18,7 @@ export function CreateDeploymentForm({ strategyId }: { strategyId: string }) {
   const [status, setStatus] = useState<"idle" | "running" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [webhookToken, setWebhookToken] = useState<string | null>(null);
+  const [forwardDeploymentId, setForwardDeploymentId] = useState<string | null>(null);
 
   const submit = async () => {
     const quantityValueNum = Number(quantityValue);
@@ -30,12 +31,13 @@ export function CreateDeploymentForm({ strategyId }: { strategyId: string }) {
     setStatus("running");
     setErrorMessage(null);
     try {
-      const { webhookToken: token } = await createForwardDeploymentAction(
+      const { webhookToken: token, forwardDeploymentId: id } = await createForwardDeploymentAction(
         strategyId,
         { quantityModel, quantityValue: quantityValueNum, initialCapital: initialCapitalNum },
         crypto.randomUUID(),
       );
       setWebhookToken(token);
+      setForwardDeploymentId(id);
       setStatus("idle");
       router.refresh();
     } catch (error) {
@@ -51,6 +53,8 @@ export function CreateDeploymentForm({ strategyId }: { strategyId: string }) {
           Deployment created. Webhook URL (shown once -- configure this in the TradingView alert now):
           <br />
           <code>/v1/webhooks/tradingview/{webhookToken}</code>
+          <br />
+          {forwardDeploymentId ? <a href={`/strategies/${strategyId}/forward/${forwardDeploymentId}`}>View this deployment</a> : null}
         </div>
       ) : (
         <div>

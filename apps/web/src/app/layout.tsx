@@ -14,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <a href="/strategies" className="app-header__brand">
             ARF-OS
           </a>
+          <a href="/practice">Practice Arena</a>
         </header>
         <main className="app-main">{children}</main>
       </body>

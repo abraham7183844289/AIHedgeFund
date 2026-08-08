@@ -31,6 +31,10 @@ const EXPECTED_TABLES = [
   "paper_orders",
   "paper_fills",
   "forward_equity_points",
+  "benchmark_suites",
+  "benchmark_tasks",
+  "practice_runs",
+  "prompt_promotions",
 ];
 
 const TABLE_EXPORTS = {
@@ -62,10 +66,14 @@ const TABLE_EXPORTS = {
   paper_orders: schema.paperOrders,
   paper_fills: schema.paperFills,
   forward_equity_points: schema.forwardEquityPoints,
+  benchmark_suites: schema.benchmarkSuites,
+  benchmark_tasks: schema.benchmarkTasks,
+  practice_runs: schema.practiceRuns,
+  prompt_promotions: schema.promptPromotions,
 } as const;
 
 describe("schema smoke test (no live DB required)", () => {
-  it("exports exactly the 23 milestone tables from CLAUDE_CODE_BUILD_PROMPT.md", () => {
+  it("exports exactly the milestone tables (the original 23 plus every phase's real additions)", () => {
     const names = Object.values(TABLE_EXPORTS).map((table) => getTableName(table));
     expect(new Set(names)).toEqual(new Set(EXPECTED_TABLES));
     expect(names).toHaveLength(EXPECTED_TABLES.length);
@@ -95,6 +103,7 @@ describe("schema smoke test (no live DB required)", () => {
       "idempotency_records",
       "paper_orders",
       "forward_equity_points",
+      "practice_runs",
     ] as const;
     for (const name of immutable) {
       const columns = getTableColumns(TABLE_EXPORTS[name]);
@@ -110,6 +119,11 @@ describe("schema smoke test (no live DB required)", () => {
     const paperFillColumns = getTableColumns(TABLE_EXPORTS.paper_fills);
     expect(paperFillColumns.filledAt, "paper_fills should have filled_at").toBeDefined();
     expect(paperFillColumns.updatedAt, "paper_fills should NOT have updated_at").toBeUndefined();
+
+    // prompt_promotions uses `decided_at` -- the decision timestamp is the creation timestamp, same pattern as metric_snapshots' `computed_at`.
+    const promptPromotionColumns = getTableColumns(TABLE_EXPORTS.prompt_promotions);
+    expect(promptPromotionColumns.decidedAt, "prompt_promotions should have decided_at").toBeDefined();
+    expect(promptPromotionColumns.updatedAt, "prompt_promotions should NOT have updated_at").toBeUndefined();
   });
 
   it("money/ratio columns use numeric, never floating point, per CLAUDE.md 7.4", () => {

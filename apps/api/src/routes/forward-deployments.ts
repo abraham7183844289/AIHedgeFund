@@ -126,7 +126,10 @@ export function registerForwardDeploymentRoutes(app: FastifyInstance, db: Databa
           versions.map((v) => v.id),
         ),
       )
-      .orderBy(desc(schema.forwardDeployments.createdAt));
+      // createdAt alone isn't a stable tiebreaker for rows created within
+      // the same millisecond (timestamptz's resolution) -- id (UUIDv7, so
+      // itself chronologically ordered) breaks ties deterministically.
+      .orderBy(desc(schema.forwardDeployments.createdAt), desc(schema.forwardDeployments.id));
 
     return { items: rows.map((row) => maskDeployment(row)) };
   });

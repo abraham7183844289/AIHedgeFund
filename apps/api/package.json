@@ -13,6 +13,7 @@
     "test:integration": "vitest run tests/integration"
   },
   "dependencies": {
+    "@arf-os/agent-runtime": "workspace:*",
     "@arf-os/auth": "workspace:*",
     "@arf-os/backtest-sdk": "workspace:*",
     "@arf-os/contracts": "workspace:*",

@@ -36,9 +36,11 @@ test.describe("Forward Test Monitor", () => {
     expect(tokenMatch).not.toBeNull();
     const webhookToken = tokenMatch![1];
 
-    // The list re-fetches on router.refresh(); the newest deployment sorts first.
-    await expect(page.locator("table.kv-table tbody tr").first()).toBeVisible({ timeout: 10_000 });
-    await page.locator("table.kv-table tbody tr").first().locator("a").click();
+    // Navigate via the direct "View this deployment" link (not the list's
+    // first row) -- router.refresh() after creation is async, and with many
+    // prior deployments already in the list, "first row" can still be
+    // showing the previous render at the moment this test clicks it.
+    await page.getByRole("link", { name: "View this deployment" }).click();
     await expect(page).toHaveURL(/\/forward\/[0-9a-f-]+$/);
 
     const deploymentId = page.url().split("/forward/")[1];

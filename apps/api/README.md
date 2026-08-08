@@ -14,6 +14,8 @@ Fastify HTTP API, per `CLAUDE.md` §27 items 11-12 and §17 (API rules). First a
 
 Route handlers are deliberately thin (`CLAUDE.md` §17.1): authenticate → authorise → validate → call `@arf-os/db` → map → return. No SQL or business logic beyond the query itself lives in `src/routes/*.ts`.
 
+`src/routes/practice.ts` (Phase 16, `CLAUDE.md` §27 item 16) adds the Practice Arena: `GET /v1/practice/roles/:role/benchmark-suites` (never returns a hidden task's `expectedOutput`), prompt-version create/challenger-mark/list, `POST /v1/practice/benchmark-tasks/:id/runs` (scores a candidate output deterministically via `@arf-os/agent-runtime`'s `submitPracticeRun`, `Idempotency-Key` required), the role scorecard, and `POST /v1/practice/prompt-promotions` (the only place a challenger can become the new `APPROVED` prompt — always a human decision, `Idempotency-Key` required). These resources are not organisation-scoped, same as `prompt_versions` itself.
+
 ## Auth
 
 `src/auth.ts`'s `createAuthPreHandler` requires `Authorization: Bearer <token>` (verified via `@arf-os/auth`'s `AuthProvider`) and `X-Organisation-Id` (checked against a real membership row via `requireOrganisationMembership` — CLAUDE.md §19: never trust a client-supplied organisation ID without a membership check).

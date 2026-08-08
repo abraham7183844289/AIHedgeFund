@@ -23,6 +23,7 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\" --ignore-path .gitignore"
   },
   "dependencies": {
+    "@arf-os/agent-runtime": "workspace:*",
     "@arf-os/contracts": "workspace:*",
     "@arf-os/db": "workspace:*",
     "@arf-os/pine": "workspace:*",

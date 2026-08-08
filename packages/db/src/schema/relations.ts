@@ -6,6 +6,8 @@ import { backtestRuns, trades, equityPoints, drawdownPoints } from "./testing.js
 import { artefacts, tradingviewVerifications, reportUploads, parityReports } from "./verification.js";
 import { committeeDecisions } from "./governance.js";
 import { forwardDeployments, signalEvents, paperOrders, paperFills, forwardEquityPoints } from "./forward.js";
+import { promptVersions } from "./agent-runtime.js";
+import { benchmarkSuites, benchmarkTasks, practiceRuns, promptPromotions } from "./practice.js";
 
 export const organisationsRelations = relations(organisations, ({ many }) => ({
   memberships: many(memberships),
@@ -222,5 +224,45 @@ export const forwardEquityPointsRelations = relations(forwardEquityPoints, ({ on
   forwardDeployment: one(forwardDeployments, {
     fields: [forwardEquityPoints.forwardDeploymentId],
     references: [forwardDeployments.id],
+  }),
+}));
+
+export const promptVersionsRelations = relations(promptVersions, ({ many }) => ({
+  practiceRuns: many(practiceRuns),
+}));
+
+export const benchmarkSuitesRelations = relations(benchmarkSuites, ({ many }) => ({
+  tasks: many(benchmarkTasks),
+}));
+
+export const benchmarkTasksRelations = relations(benchmarkTasks, ({ one, many }) => ({
+  suite: one(benchmarkSuites, {
+    fields: [benchmarkTasks.benchmarkSuiteId],
+    references: [benchmarkSuites.id],
+  }),
+  practiceRuns: many(practiceRuns),
+}));
+
+export const practiceRunsRelations = relations(practiceRuns, ({ one }) => ({
+  benchmarkTask: one(benchmarkTasks, {
+    fields: [practiceRuns.benchmarkTaskId],
+    references: [benchmarkTasks.id],
+  }),
+  promptVersion: one(promptVersions, {
+    fields: [practiceRuns.promptVersionId],
+    references: [promptVersions.id],
+  }),
+}));
+
+export const promptPromotionsRelations = relations(promptPromotions, ({ one }) => ({
+  challengerPromptVersion: one(promptVersions, {
+    fields: [promptPromotions.challengerPromptVersionId],
+    references: [promptVersions.id],
+    relationName: "promotionChallenger",
+  }),
+  championPromptVersion: one(promptVersions, {
+    fields: [promptPromotions.championPromptVersionId],
+    references: [promptVersions.id],
+    relationName: "promotionChampion",
   }),
 }));

@@ -6,3 +6,5 @@ export * from "./output-validation.js";
 export * from "./agent-run.js";
 export * from "./handoff.js";
 export * from "./idea-card.js";
+export * from "./scoring.js";
+export * from "./practice.js";

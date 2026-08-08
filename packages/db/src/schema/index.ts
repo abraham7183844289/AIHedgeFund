@@ -8,4 +8,5 @@ export * from "./governance.js";
 export * from "./platform.js";
 export * from "./agent-runtime.js";
 export * from "./forward.js";
+export * from "./practice.js";
 export * from "./relations.js";
